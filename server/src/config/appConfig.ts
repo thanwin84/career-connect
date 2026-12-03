@@ -1,9 +1,13 @@
 import * as dotenv from 'dotenv';
+import path from 'path';
+
 dotenv.config();
+dotenv.config({ path: path.resolve(process.cwd(), 'src/.env') });
 
 export const appConfig = {
   NODE_ENV: process.env.NODE_ENV,
   PORT: process.env.PORT,
+  DATABASE_URL: process.env.DATABASE_URL,
   MONGO_URI: process.env.MONGO_URI,
   JWT_SECRET: process.env.JWT_SECRET,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
@@ -27,4 +31,11 @@ export const sortOptions = {
   oldest: { createdAt: 1 },
   'a-z': { position: 1 },
   'z-a': { position: -1 },
+};
+
+export const prismaSortOptions = {
+  newest: { createdAt: 'desc' as const },
+  oldest: { createdAt: 'asc' as const },
+  'a-z': { position: 'asc' as const },
+  'z-a': { position: 'desc' as const },
 };

@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobStatus {
+  interview
+  declined
+  shortListed
+  applied
+  hired
+  all
+}
+
+enum JobType {
+  full_time  @map("full-time")
+  part_time  @map("part-time")
+  internship
+  remote
+  hybrid
+  all
+}
+
+enum ExperienceLevel {
+  entry
+  mid
+  senior
+  expert
+  junior
+  none
+}
+
+enum NotificationType {
+  job_update
+  job_apply
+}
+
+enum NotificationStatus {
+  read
+  unread
+}
+
+model Location {
+  id             String    @id @default(uuid())
+  city           String
+  country        String
+  detailsAddress String?
+
+  users     User[]
+  companies Company[]
+  jobs      Job[]
+}
+
+model User {
+  id                        String    @id @default(uuid())
+  firstName                 String
+  lastName                  String
+  email                     String    @unique
+  password                  String
+  phoneNumber               String?
+  avatarUrl                 String?
+  avatarPublicId            String?
+  coverPhotoUrl             String?
+  coverPhotoPublicId        String?
+  accessStatus              Boolean   @default(true)
+  twoStepAuthentication     Boolean   @default(false)
+  isEmailVerified           Boolean   @default(false)
+  emailVerifyToken          String?
+  emailVerifyTokenExpiry    DateTime?
+  forgotPasswordToken       String?
+  forgotPasswordTokenExpiry DateTime?
+  isDeleted                 DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
+
+  worksAtId String?
+  worksAt   Company? @relation("CompanyEmployees", fields: [worksAtId], references: [id])
+
+  adminCompanies   Company[]          @relation("CompanyAdmin")
+  educationRecords EducationRecord[]
+  roles            UserRole[]
+  createdJobs      Job[]              @relation("JobCreator")
+  applications     JobApplication[]   @relation("CandidateApplications")
+  statusUpdates    JobStatusHistory[] @relation("StatusUpdater")
+  notifications    Notification[]
+}
+
+model EducationRecord {
+  id                String   @id @default(uuid())
+  school            String
+  department        String
+  degree            String
+  startMonth        String
+  startYear         String
+  endMonth          String?
+  endYear           String?
+  currentlyStudying Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Role {
+  id          String        @id @default(uuid())
+  role        String        @unique
+  permissions String[]
+  users       UserRole[]
+  companies   CompanyRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Company {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
+
+  adminId String
+  admin   User   @relation("CompanyAdmin", fields: [adminId], references: [id])
+
+  employees User[]        @relation("CompanyEmployees")
+  roles     CompanyRole[]
+  jobs      Job[]
+}
+
+model CompanyRole {
+  companyId String
+  roleId    String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  role      Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, roleId])
+}
+
+model Job {
+  id                  String          @id @default(uuid())
+  position            String
+  jobType             JobType         @default(full_time)
+  experianceLevel     ExperienceLevel @default(entry)
+  salaryMin           Float           @default(0)
+  salaryMax           Float           @default(0)
+  openRoles           Int             @default(0)
+  numberOfApplicants  Int             @default(0)
+  applicationDeadline DateTime
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  createdById String
+  createdBy   User   @relation("JobCreator", fields: [createdById], references: [id])
+
+  jobLocationId String?
+  jobLocation   Location? @relation(fields: [jobLocationId], references: [id])
+
+  applications JobApplication[]
+}
+
+model JobApplication {
+  id            String    @id @default(uuid())
+  status        JobStatus @default(applied)
+  interviewDate DateTime?
+  notes         String?   @db.VarChar(500)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  candidateId String
+  candidate   User   @relation("CandidateApplications", fields: [candidateId], references: [id], onDelete: Cascade)
+
+  jobId String
+  job   Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  statusHistory JobStatusHistory[]
+
+  @@unique([candidateId, jobId])
+}
+
+model JobStatusHistory {
+  id        String    @id @default(uuid())
+  status    JobStatus @default(applied)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  updatedById String?
+  updatedBy   User?   @relation("StatusUpdater", fields: [updatedById], references: [id])
+}
+
+model Notification {
+  id        String             @id @default(uuid())
+  type      NotificationType
+  data      Json
+  status    NotificationStatus @default(unread)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Country {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cities    City[]
+}
+
+model City {
+  id        String  @id @default(uuid())
+  name      String
+  countryId String
+  country   Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+}
