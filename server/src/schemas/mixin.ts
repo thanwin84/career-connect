@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 const IDSchema = z.object({
-  _id: z.string().optional(),
+  id: z.string().uuid().optional(),
+  _id: z.string().uuid().optional(),
 });
 
 const DateMixin = z.object({

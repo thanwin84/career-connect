@@ -4,5 +4,5 @@ export const redisConnectionConfig = {
   username: appConfig.REDIS_USERNAME,
   password: appConfig.REDIS_PASSWORD,
   host: appConfig.REDIS_HOST,
-  port: 14722,
+  port: Number(appConfig.REDIS_PORT) || 6379,
 };

@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { statusCodes } from '../constants';
 import { logger } from '../utils/logger';
 import { z } from 'zod';
@@ -39,11 +40,52 @@ const errorHandler = (
       message: e.message,
     }));
 
-    res.status(400).json({
+    res.status(statusCodes.BAD_REQUEST).json({
       success: false,
       message: formattedErrors,
     });
+    return;
   }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === 'P2002') {
+      const target =
+        (err.meta?.target as string[] | undefined)?.join(', ') || 'resource';
+      res.status(statusCodes.CONFLICT).json({
+        success: false,
+        message: `Duplicate value for ${target}`,
+      });
+      return;
+    }
+    if (err.code === 'P2025') {
+      res.status(statusCodes.NOT_FOUND).json({
+        success: false,
+        message: (err.meta?.cause as string) || 'Record not found',
+      });
+      return;
+    }
+    if (err.code === 'P2003') {
+      res.status(statusCodes.BAD_REQUEST).json({
+        success: false,
+        message: `Invalid reference for ${String(err.meta?.field_name || 'related record')}`,
+      });
+      return;
+    }
+    res.status(statusCodes.BAD_REQUEST).json({
+      success: false,
+      message: err.message,
+    });
+    return;
+  }
+
+  if (err instanceof Prisma.PrismaClientValidationError) {
+    res.status(statusCodes.BAD_REQUEST).json({
+      success: false,
+      message: 'Invalid database query payload',
+    });
+    return;
+  }
+
   res.status(err.statusCode || statusCodes.INTERNAL_SERVER_ERROR).json({
     success: false,
     message: err.message || 'Internal server error',

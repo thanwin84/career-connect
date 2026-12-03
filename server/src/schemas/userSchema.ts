@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { DateMixin, IDSchema, locationZodSchema } from './mixin';
-import mongoose from 'mongoose';
 import { UserRoles } from '../constants';
 
 export const educationSchema = z
@@ -75,7 +74,7 @@ export const userSchema = z.object({
   worksAt: z
     .string()
     .optional()
-    .refine((value) => !value || mongoose.Types.ObjectId.isValid(value), {
+    .refine((value) => !value || z.string().uuid().safeParse(value).success, {
       message: 'Invalid worksAt Id',
     }),
 });

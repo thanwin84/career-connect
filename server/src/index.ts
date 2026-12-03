@@ -1,6 +1,6 @@
 import express from 'express';
 import morgan from 'morgan';
-import connectToDB from './db/index';
+import { connectToPostgres } from './db/prisma';
 import errorHandler from './middleware/errorHandler';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -50,7 +50,7 @@ const port = process.env.PORT || 5100;
 
 export const { io, onlineUsers } = startSocket(server);
 
-connectToDB()
+connectToPostgres()
   .then(() => {
     server.listen(port, () => {
       logger.info(`Server is running on port ${port}`);
@@ -61,4 +61,4 @@ connectToDB()
       // });
     });
   })
-  .catch((error) => logger.error('mongodb connection failed error ', error));
+  .catch((error) => logger.error('postgresql connection failed error ', error));
