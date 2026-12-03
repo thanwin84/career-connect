@@ -1,5 +1,5 @@
 import { Pagination } from '.';
-import { Notification } from '../models/notification.model';
+import { Notification } from '@prisma/client';
 import { JOB_SORT_BY, JOB_STATUS, JOB_TYPE, UserRoles } from '../constants';
 
 export type UserRole = (typeof UserRoles)[keyof typeof UserRoles];
@@ -8,7 +8,8 @@ export type JobType = (typeof JOB_TYPE)[keyof typeof JOB_TYPE];
 export type JobSortBy = (typeof JOB_SORT_BY)[keyof typeof JOB_SORT_BY];
 
 export type Education = {
-  _id: string;
+  id?: string;
+  _id?: string;
   school: string;
   department: string;
   degree: string;
@@ -19,6 +20,7 @@ export type Education = {
   currentlyStudying: boolean;
 };
 export type User = {
+  id?: string;
   _id?: string;
   firstName: string;
   email: string;
@@ -44,7 +46,8 @@ export type User = {
 export type SortOrder = 'asc' | 'desc';
 
 export type JobApplication = {
-  _id: string;
+  id?: string;
+  _id?: string;
   candidateId: string;
   recruiterId: string;
   jobId: string;

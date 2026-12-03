@@ -3,6 +3,7 @@ import path from 'path';
 
 dotenv.config();
 dotenv.config({ path: path.resolve(process.cwd(), 'src/.env') });
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 export const appConfig = {
   NODE_ENV: process.env.NODE_ENV,
@@ -21,6 +22,7 @@ export const appConfig = {
   REDIS_USERNAME: process.env.REDIS_USERNAME,
   REDIS_PASSWORD: process.env.REDIS_PASSWORD,
   REDIS_HOST: process.env.REDIS_HOST,
+  REDIS_PORT: process.env.REDIS_PORT,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   MAILTRAP_AUTH_USER: process.env.MAILTRAP_AUTH_USER,
   MAILTRAP_PASSWORD: process.env.MAILTRAP_PASSWORD,
