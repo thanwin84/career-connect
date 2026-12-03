@@ -28,7 +28,6 @@ export const users: UserType[] = [
     role: 'user',
     createdAt: new Date(),
     updatedAt: new Date(),
-    worksAt: '67e87694b3424acf88b26339',
   },
   {
     firstName: 'Bob',
