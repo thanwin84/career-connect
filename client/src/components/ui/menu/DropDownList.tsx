@@ -24,11 +24,11 @@ export default function DropDownList({
           id='dropdown-menu'
           role='menu'
           aria-label='user options menu'
-          className='grid gap-2 w-full bg-white dark:bg-stone-800 border border-slate-300 dark:border-slate-500 rounded-md  absolute left-0 mt-2 z-10 py-6 px-2'
+          className='grid gap-1 w-full bg-surface border border-border rounded-xl shadow-lg absolute left-0 mt-2 z-10 p-2'
         >
           <li
             role='menuitem'
-            className='dark:text-slate-200 text-slate-800 font-semibold  text-center py-1 hover:bg-gray-100 dark:hover:bg-stone-700 dark:hover:text-slate-100 rounded-md'
+            className='text-ink text-sm font-medium text-center py-1.5 hover:bg-surface-subtle rounded-lg transition-colors'
           >
             <Link to={`/users/${user?._id}`} onClick={toggleDropdown}>
               Profile
@@ -36,13 +36,13 @@ export default function DropDownList({
           </li>
           <li
             role='menuitem'
-            className='dark:text-slate-200 text-slate-800 font-semibold  text-center py-1 hover:bg-gray-100 dark:hover:bg-stone-700 dark:hover:text-slate-100 rounded-md'
+            className='text-ink text-sm font-medium text-center py-1.5 hover:bg-surface-subtle rounded-lg transition-colors'
           >
             <Link to='/dashboard'>Dashboard</Link>
           </li>
           <li
             role='menuitem'
-            className='dark:text-slate-200 text-slate-800 font-semibold  text-center py-1 hover:bg-gray-100 dark:hover:bg-stone-700 dark:hover:text-slate-100 rounded-md'
+            className='text-danger-ink text-sm font-medium text-center py-1.5 hover:bg-danger-soft rounded-lg transition-colors'
           >
             <button type='button' onClick={() => logout({})}>
               Logout

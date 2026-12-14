@@ -30,7 +30,7 @@ export default function SidebarModal({ className, children }: Props) {
             // it prevents the click event from bubbling up to the parent element
             // which would close the modal when clicking inside it
             onClick={(e) => e.stopPropagation()}
-            className={`w-[60%] h-[70%] bg-white rounded-md shadow-lg ${className}`}
+            className={`w-[60%] h-[70%] bg-surface border border-border rounded-xl shadow-lg ${className}`}
           >
             {children}
           </motion.div>

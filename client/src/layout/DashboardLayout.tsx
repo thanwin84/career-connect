@@ -13,13 +13,13 @@ import { Outlet } from 'react-router-dom';
 
 export default function DashboardLayout() {
   return (
-    <Sheet className='dark:bg-stone-800'>
-      <Sidebar className='dark:bg-stone-800'>
+    <Sheet className='bg-canvas text-ink'>
+      <Sidebar className='bg-surface border-r border-border'>
         <BigSidebar />
       </Sidebar>
-      <SideContent className='dark:bg-stone-800'>
+      <SideContent className='bg-canvas'>
         <Navbar />
-        <div className='dark:bg-stone-900 bg-slate-50 min-h-screen'>
+        <div className='bg-canvas min-h-screen transition-colors duration-200'>
           <Outlet />
         </div>
       </SideContent>

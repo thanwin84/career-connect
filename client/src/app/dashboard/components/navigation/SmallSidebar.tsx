@@ -8,12 +8,12 @@ type Props = {
 };
 export default function SmallSidebar({ className }: Props) {
   return (
-    <div className={`w-full bg-white rounded-md dark:bg-zinc-900 ${className}`}>
-      <TriggerButton className='text-red-500 hover:text-red-700'>
-        <FaTimes size='1.4rem' />
+    <div className={`w-full h-full p-4 bg-surface rounded-xl text-ink ${className}`}>
+      <TriggerButton className='text-muted hover:text-danger transition-colors'>
+        <FaTimes size='1.25rem' />
       </TriggerButton>
 
-      <div className='pt-4'>
+      <div className='pt-4 pb-6'>
         <Logo className='w-44 mx-auto' />
       </div>
       <UserDashboardLinks />

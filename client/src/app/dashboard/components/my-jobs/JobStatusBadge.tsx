@@ -22,12 +22,12 @@ export default function JobStatusBadge({
   date,
 }: Props) {
   return (
-    <p className={`flex gap-2 ${className}`}>
+    <p className={`flex items-center gap-2 text-xs font-medium ${className ?? ''}`}>
       <JobStatusIcon status={statusLabel} />
-      <span className='text-slate-900 dark:text-slate-200'>
+      <span className='text-ink'>
         {types[statusLabel]}{' '}
       </span>
-      <span className='text-slate-900 dark:text-slate-200'>
+      <span className='text-muted'>
         {formatDate(date)}
       </span>
     </p>

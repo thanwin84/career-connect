@@ -7,22 +7,29 @@ type Props = {
 export default function ChartsContainers({ data, className }: Props) {
   const [barChart, setBarChart] = useState(true);
   return (
-    <section className={`${className}`}>
-      <div className='text-center'>
-        <h2 className='text-xl font-bold text-slate-700 dark:text-slate-200'>
-          Monthly Applications
-        </h2>
+    <section
+      className={`mx-6 mb-8 bg-surface border border-border rounded-xl shadow-sm p-6 transition-colors duration-200 ${className ?? ''}`}
+    >
+      <div className='flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-border'>
+        <div>
+          <h2 className='text-lg font-semibold text-ink'>
+            Monthly Applications
+          </h2>
+          <p className='text-xs text-muted mt-0.5'>
+            Application activity over recent months
+          </p>
+        </div>
         <button
-          className='text-xl text-green-800 dark:text-green-200 font-semibold'
+          className='px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-surface border border-border text-ink hover:bg-surface-subtle transition-colors'
           onClick={() => setBarChart(!barChart)}
           aria-label={`Display monthly applications in ${
             barChart ? 'Area Chart' : 'Bar Chart'
           }`}
         >
-          {barChart ? 'Area Chart' : 'Bar Chart'}
+          Switch to {barChart ? 'Area Chart' : 'Bar Chart'}
         </button>
       </div>
-      <div className='p-10'>
+      <div className='pt-6'>
         {barChart ? <BarChart data={data} /> : <AreaChart data={data} />}
       </div>
     </section>
