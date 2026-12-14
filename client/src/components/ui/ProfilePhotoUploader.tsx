@@ -15,32 +15,33 @@ export default function ProfilePhotoUploader({
 }: Props) {
   const { register } = useFormContext();
   return (
-    <div className='h-24 w-24 rounded-full relative mx-auto'>
-      <div className=' flex h-full w-full rounded-full  bg-gray-200 justify-center mb-4'>
+    <div className="h-24 w-24 rounded-full relative mx-auto mb-6">
+      <div className="flex h-full w-full rounded-full bg-surface-subtle border border-border justify-center overflow-hidden">
         {imgPreviewUrl ? (
           <img
-            className='w-full h-full object-cover rounded-full'
+            className="w-full h-full object-cover rounded-full"
             src={imgPreviewUrl}
+            alt="Profile preview"
           />
         ) : (
-          <IoPersonOutline size={24} className='my-auto text-gray-800' />
+          <IoPersonOutline size={28} className="my-auto text-muted" />
         )}
       </div>
       <label
-        className=' dark:text-slate-200   rounded-md  self-center'
-        htmlFor='profile'
+        className="rounded-full self-center cursor-pointer"
+        htmlFor="profile"
       >
         <input
-          id='profile'
-          className='hidden'
-          type='file'
+          id="profile"
+          className="hidden"
+          type="file"
           {...register('avatar')}
-          name='avatar'
+          name="avatar"
           onChange={onFileChange}
-          accept='image/*'
+          accept="image/*"
         />
-        <div className='bg-gray-100  p-1 rounded-md absolute bottom-2 right-0'>
-          <CiCamera className='text-slate-700 dark:text-slate-900' size={22} />
+        <div className="bg-surface border border-border hover:border-primary shadow-sm p-1.5 rounded-full absolute bottom-0 right-0 transition-colors">
+          <CiCamera className="text-ink" size={20} />
         </div>
       </label>
     </div>

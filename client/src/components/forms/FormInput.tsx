@@ -1,6 +1,6 @@
-import { useFormContext } from 'react-hook-form';
+import { FieldErrors, useFormContext } from 'react-hook-form';
 import { Input } from '../ui';
-import { InputHTMLAttributes } from 'react';
+import { InputHTMLAttributes, ReactNode } from 'react';
 
 type Props = {
   className?: string;
@@ -9,7 +9,23 @@ type Props = {
   label?: string;
   type?: string;
   serverErrorMessage?: string;
+  icon?: ReactNode;
 } & InputHTMLAttributes<HTMLInputElement>;
+
+function getNestedError(errors: FieldErrors, name: string): string | undefined {
+  const result = name.split('.').reduce<unknown>((acc, key) => {
+    if (acc && typeof acc === 'object' && key in acc) {
+      return (acc as Record<string, unknown>)[key];
+    }
+    return undefined;
+  }, errors);
+
+  if (result && typeof result === 'object' && 'message' in result) {
+    const message = (result as { message?: unknown }).message;
+    return typeof message === 'string' ? message : undefined;
+  }
+  return undefined;
+}
 
 export default function FormInput({
   className,
@@ -18,6 +34,9 @@ export default function FormInput({
   serverErrorMessage,
   label,
   type = 'text',
+  icon,
+  onChange,
+  onBlur,
   ...props
 }: Props) {
   const {
@@ -25,17 +44,27 @@ export default function FormInput({
     formState: { errors },
   } = useFormContext();
 
+  const registered = register(name);
+  const fieldError = getNestedError(errors, name);
+
   return (
     <Input
       type={type}
-      className={`focus:ring-2 ring-slate-300 ${className}`}
+      className={className ?? ''}
       label={label}
       placeholder={placeholder}
-      {...register(name as string)}
-      errorMessage={
-        (serverErrorMessage as string) || (errors[name]?.message as string)
-      }
+      icon={icon}
       {...props}
+      {...registered}
+      onChange={(e) => {
+        registered.onChange(e);
+        onChange?.(e);
+      }}
+      onBlur={(e) => {
+        registered.onBlur(e);
+        onBlur?.(e);
+      }}
+      errorMessage={serverErrorMessage || fieldError}
     />
   );
 }

@@ -4,15 +4,12 @@ type Props = {
   id: string;
 };
 
-export default function FormError({ message, className, id }: Props) {
+export default function FormError({ message, className = '', id }: Props) {
   if (message === '') {
     return null;
   }
   return (
-    <span
-      id={id}
-      className={`text-sm text-red-500 dark:text-red-400 ${className}`}
-    >
+    <span id={id} className={`text-xs font-medium text-danger-ink ${className}`}>
       {message.slice(0, 1).toUpperCase() + message.slice(1)}
     </span>
   );
