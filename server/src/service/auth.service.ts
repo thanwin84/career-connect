@@ -1,98 +1,129 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import mongoose from 'mongoose';
 import {
   BadRequestError,
   NotFoundError,
   UnauthenticatedError,
 } from '../errors/customErrors';
-import { Role } from '../models/role.model';
-import { User } from '../models/user.model';
+import { prisma } from '../db/prisma';
 import { uploadOnCloudinary } from '../utils/cloudinary';
 import { logger } from '../utils/logger';
 import { sendEmail } from '../utils/sendEmail';
 import { userSchema } from '../schemas/userSchema';
+import { comparePassword, hashPassword } from '../utils/password';
 
 export const registerUser = async (data: any, file?: Express.Multer.File) => {
-  const isFirstAccount = (await User.countDocuments()) === 0;
-  userSchema.omit({ educationRecords: true }).parse(data);
-  const session = await mongoose.startSession();
+  const parsed = userSchema.omit({ educationRecords: true }).parse(data);
+  const isFirstAccount = (await prisma.user.count()) === 0;
 
-  try {
-    session.startTransaction();
-    let primaryRole;
-
-    if (data.role !== 'user') {
-      const userRole = isFirstAccount ? 'admin' : data.role;
-      primaryRole = await Role.findOne({ role: userRole }).session(session);
+  let avatarUrl: string | undefined;
+  let avatarPublicId: string | undefined;
+  if (file) {
+    const uploadResponse = await uploadOnCloudinary(file.path);
+    if (uploadResponse) {
+      avatarPublicId = uploadResponse.public_id;
+      avatarUrl = uploadResponse.url;
     }
-    const defaultRole = await Role.findOne({ role: 'user' }).session(session);
-
-    if (!defaultRole) {
-      logger.error(`Role not found for user`);
-      throw new NotFoundError(`role: ${primaryRole} is not found`);
-    }
-
-    const userExists = await User.findOne({ email: data.email }).session(
-      session
-    );
-
-    if (userExists) {
-      logger.warn(
-        `Registration attempt failed: User with email ${data.email} already exists`
-      );
-      throw new BadRequestError('User is already registered');
-    }
-
-    if (file) {
-      const uploadResponse = await uploadOnCloudinary(file.path);
-      if (uploadResponse) {
-        data.avatar = {
-          publicId: uploadResponse.public_id,
-          url: uploadResponse.url,
-        };
-      }
-    }
-    const roles = [defaultRole._id.toString()];
-    if (primaryRole) roles.push(primaryRole._id.toString());
-    const user = await User.create(
-      [
-        {
-          ...data,
-          role: roles,
-        },
-      ],
-      { session: session }
-    );
-
-    await sendEmail({
-      emailType: 'emailVerify',
-      to: user[0].email,
-      userId: user[0]._id.toString(),
-      session: session,
-    });
-    logger.info(
-      `New user registered: ${user[0].email} with role ${user[0].role}`
-    );
-    await session.commitTransaction();
-    session.endSession();
-    return user;
-  } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
-    throw error;
   }
+
+  return await prisma.$transaction(
+    async (tx) => {
+      let primaryRole = null;
+      if (parsed.role !== 'user') {
+        const userRole = isFirstAccount ? 'admin' : parsed.role;
+        primaryRole = await tx.role.findUnique({ where: { role: userRole } });
+      }
+      const defaultRole = await tx.role.findUnique({ where: { role: 'user' } });
+
+      if (!defaultRole) {
+        logger.error('Role not found for user');
+        throw new NotFoundError(`role: ${parsed.role} is not found`);
+      }
+
+      const userExists = await tx.user.findUnique({
+        where: { email: parsed.email },
+      });
+
+      if (userExists) {
+        logger.warn(
+          `Registration attempt failed: User with email ${parsed.email} already exists`
+        );
+        throw new BadRequestError('User is already registered');
+      }
+
+      const hashedPassword = await hashPassword(parsed.password);
+      const roleIds = [defaultRole.id];
+      if (primaryRole && primaryRole.id !== defaultRole.id) {
+        roleIds.push(primaryRole.id);
+      }
+
+      const user = await tx.user.create({
+        data: {
+          firstName: parsed.firstName,
+          lastName: parsed.lastName,
+          email: parsed.email,
+          password: hashedPassword,
+          phoneNumber: parsed.phoneNumber,
+          accessStatus: parsed.accessStatus ?? true,
+          twoStepAuthentication: parsed.twoStepAuthentication ?? false,
+          isEmailVerified: parsed.isEmailVerified ?? false,
+          avatarUrl,
+          avatarPublicId,
+          worksAt: parsed.worksAt
+            ? { connect: { id: parsed.worksAt } }
+            : undefined,
+          location: parsed.location
+            ? {
+                create: {
+                  city: parsed.location.city,
+                  country: parsed.location.country,
+                  detailsAddress: parsed.location.detailsAddress,
+                },
+              }
+            : undefined,
+          roles: {
+            create: roleIds.map((roleId) => ({ roleId })),
+          },
+        },
+        include: {
+          roles: { include: { role: true } },
+          location: true,
+        },
+      });
+
+      await sendEmail({
+        emailType: 'emailVerify',
+        to: user.email,
+        userId: user.id,
+        tx,
+      });
+
+      logger.info(
+        `New user registered: ${user.email} with role ${user.roles
+          .map((r) => r.role.role)
+          .join(', ')}`
+      );
+      return user;
+    },
+    { timeout: 15000 }
+  );
 };
 
 export const loginUser = async (email: string, password: string) => {
   userSchema.pick({ email: true, password: true }).parse({ email, password });
-  const user: any = await User.findOne({
-    email: email,
-  }).populate('role worksAt');
+  const user = await prisma.user.findUnique({
+    where: { email },
+    include: {
+      roles: { include: { role: true } },
+      worksAt: true,
+      location: true,
+      educationRecords: true,
+    },
+  });
 
   if (!user) {
     throw new NotFoundError('user does not exist');
   }
-  const isPasswordValid = await user.isPasswordCorrect(password);
+  const isPasswordValid = await comparePassword(password, user.password);
 
   if (!isPasswordValid) {
     throw new UnauthenticatedError('invalid credentials');
@@ -101,7 +132,7 @@ export const loginUser = async (email: string, password: string) => {
     logger.warn(`Blocked user ${user.email} attempted to login`);
     throw new UnauthenticatedError('Access Denied');
   }
-  logger.info(`${user._id} has accessed the site`);
+  logger.info(`${user.id} has accessed the site`);
   return user;
 };
 
@@ -109,15 +140,12 @@ export const checkEmailService = async (email: string) => {
   if (!email) {
     throw new BadRequestError('Email does not exists');
   }
-  const user = await User.findOne({ email }).populate('role');
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
 
-  if (user) {
-    return {
-      exists: true,
-    };
-  } else {
-    return {
-      exists: false,
-    };
-  }
+  return {
+    exists: Boolean(user),
+  };
 };

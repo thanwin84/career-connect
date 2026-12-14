@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import asyncHandler from '../utils/asyncHandler';
-import { User } from '../models/user.model';
+import { prisma } from '../db/prisma';
 import { NotFoundError } from '../errors/customErrors';
 import { statusCodes } from '../constants';
 import { ApiResponse } from '../utils/ApiResponse';
@@ -8,17 +8,24 @@ import { logger } from '../utils/logger';
 
 export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
   const { token } = req.body;
-  const user = await User.findOne({
-    emailVerifyToken: token,
-    emailVerifyTokenExpiry: { $gt: Date.now() },
+  const user = await prisma.user.findFirst({
+    where: {
+      emailVerifyToken: token,
+      emailVerifyTokenExpiry: { gt: new Date() },
+    },
   });
   if (!user) {
     throw new NotFoundError('Token is expired or Invalid');
   }
-  user.isEmailVerified = true;
-  user.emailVerifyToken = null;
-  await user.save();
-  logger.info(`User with ${user._id} has verified email`);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      isEmailVerified: true,
+      emailVerifyToken: null,
+      emailVerifyTokenExpiry: null,
+    },
+  });
+  logger.info(`User with ${user.id} has verified email`);
   res
     .status(statusCodes.OK)
     .json(

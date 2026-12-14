@@ -7,6 +7,7 @@ import {
   loginUser,
   registerUser,
 } from '../service/auth.service';
+import { generateToken } from '../utils/token.utils';
 
 declare module 'express-serve-static-core' {
   interface Response {
@@ -27,7 +28,11 @@ const login = asyncHandler(async (req: Request, res: Response) => {
   const { email, password } = req.body;
   const user = await loginUser(email, password);
 
-  const token = user.generateToken();
+  const primaryRole =
+    user.roles.find((r) => r.role.role !== 'user')?.role.role ||
+    user.roles[0]?.role.role ||
+    'user';
+  const token = generateToken(user.id, primaryRole);
 
   const oneDay = 1000 * 60 * 60 * 24;
   const options: CookieOptions = {
