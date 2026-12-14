@@ -1,12 +1,12 @@
 import http from 'http';
 import { Server } from 'socket.io';
-import { appConfig } from './config/appConfig';
+import { allowedOrigins } from './config/corsOption';
 
 const onlineUsers = new Map<string, string>(); // userId: socketId
 export const startSocket = (server: http.Server) => {
   const io = new Server(server, {
     cors: {
-      origin: appConfig.FRONT_END_BASE_URL,
+      origin: allowedOrigins,
       methods: ['GET', 'POST'],
       credentials: true,
     },
