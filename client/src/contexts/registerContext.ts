@@ -7,6 +7,7 @@ type RegisterContextType = {
   handleAddUser: (data: PartialUser) => void;
   submitRegistration: (file: File | null) => void;
   isFormPending: boolean;
+  isRegistrationSuccess: boolean;
 };
 
 export const registerContext = createContext<RegisterContextType | undefined>(
