@@ -13,10 +13,10 @@ export default function HomeMobileNavbar({ className }: Props) {
   }
 
   return (
-    <div className={`dark:bg-zinc-800 ${className}`}>
+    <div className={`bg-transparent ${className}`}>
       <button
         onClick={toggleMobileSideBar}
-        className='my-auto text-3xl text-blue-500'
+        className='my-auto text-3xl text-ink hover:text-primary transition-colors'
       >
         <IoMenu />
       </button>

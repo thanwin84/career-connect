@@ -16,9 +16,9 @@ export default function LoginAndLogoutContainer({ className }: Props) {
       ) : (
         <Link
           to='/login'
-          className='font-semibold text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 px-4 py-2'
+          className='font-semibold text-sm text-muted hover:text-ink px-4 py-2 rounded-lg hover:bg-surface-subtle transition-colors'
         >
-          LOGIN
+          Log In
         </Link>
       )}
     </div>

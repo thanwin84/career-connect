@@ -19,11 +19,11 @@ export default function InputWithIcon({
 }: Props) {
   return (
     <div
-      className={`relative w-full flex py-1 rounded-md bg-white dark:bg-zinc-800 pl-2 focus-within:border-blue-400  ${className}`}
+      className={`relative w-full flex items-center py-1 rounded-lg bg-canvas border border-border pl-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-colors ${className ?? ''}`}
     >
       <span
         aria-hidden={true}
-        className="text-xl text-gray-400 dark:text-slate-100 my-auto"
+        className='text-lg text-muted my-auto'
       >
         {icon}
       </span>
@@ -32,7 +32,7 @@ export default function InputWithIcon({
         name={name}
         placeholder={placeholder}
         {...props}
-        className="border-none focus:border-none focus:ring-0 bg-white dark:bg-zinc-800 "
+        className='border-none focus:border-none focus:ring-0 bg-transparent text-ink placeholder:text-subtle'
       />
     </div>
   );
