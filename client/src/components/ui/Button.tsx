@@ -19,30 +19,30 @@ type Props = {
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
 export default function Button({
-  type = 'button',
   classname,
   category = 'primary',
   children,
   loading = false,
   loadingText = 'loading..',
+  disabled,
   ...props
 }: Props) {
   const styles = {
     primary:
-      'bg-blue-700 dark:bg-blue-600 dark:text-slate-100 hover:bg-blue-800 dark:hover:bg-blue-700 text-slate-100',
-    danger: 'bg-red-500 hover:bg-red-600 text-white',
-    success: 'bg-green-500 hover:bg-green-600 text-white',
-    link: 'bg-white text-blue-600 hover:underline',
-    normal: 'bg-gray-500 text-gray-100 hover:bg-gray-600',
-    lightDanger: 'bg-red-50 text-red-500 hover:bg-red-200',
+      'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:via-indigo-500 hover:to-sky-500 text-white shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98] transition-all duration-200',
+    danger: 'bg-danger hover:opacity-90 text-white transition-opacity',
+    success: 'bg-success hover:opacity-90 text-white transition-opacity',
+    link: 'bg-transparent text-primary-ink hover:underline',
+    normal: 'bg-surface-subtle text-ink hover:bg-border transition-colors',
+    lightDanger: 'bg-danger-soft text-danger-ink hover:opacity-90 transition-opacity',
     outlined:
-      'border border-gray-600 dark:text-slate-200 hover:bg-slate-800 hover:text-slate-200 dark:hover:bg-slate-100 dark:hover:text-slate-800 dark:text-white text-slate-800',
+      'border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors',
   };
   const loadingStyle = 'bg-gray-400  cursor-not-allowed';
   return (
     <button
       {...props}
-      disabled={loading}
+      disabled={loading || disabled}
       className={` ${classname} px-4 py-2 rounded-md ${
         loading ? loadingStyle : styles[category]
       } `}
