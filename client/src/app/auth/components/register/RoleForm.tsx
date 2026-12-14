@@ -4,6 +4,12 @@ import TransitionPage from '@/components/ui/TransitionPage';
 import { userFormSchema } from '@/lib/schemas';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiBriefcase,
+  FiSearch,
+} from 'react-icons/fi';
 import { z } from 'zod';
 import FormTitle from './FormTitle';
 import { constants } from '@/config/appConfig';
@@ -17,12 +23,23 @@ type Props = {
   next: () => void;
   goBack: () => void;
 };
+
 const options = [
-  { text: "I'm a recruiter", value: constants.UserRoles.RECRUITER },
-  { text: "I'm a job seeker", value: constants.UserRoles.USER },
+  {
+    title: "I'm a job seeker",
+    description: 'Discover curated roles and track every application stage.',
+    value: constants.UserRoles.USER,
+    icon: FiSearch,
+  },
+  {
+    title: "I'm a recruiter",
+    description: 'Post open roles, manage applicants, and hire top talent faster.',
+    value: constants.UserRoles.RECRUITER,
+    icon: FiBriefcase,
+  },
 ];
 
-export default function RoleForm({ className, next, goBack }: Props) {
+export default function RoleForm({ className = '', next, goBack }: Props) {
   const { user, handleAddUser } = useRegisterContext();
   const { handleSubmit, formState, register, watch } = useForm<RoleType>({
     resolver: zodResolver(RoleFormSchema),
@@ -36,49 +53,98 @@ export default function RoleForm({ className, next, goBack }: Props) {
     handleAddUser({ role: form.role });
   }
   const selected = watch('role');
+
   return (
     <TransitionPage>
       <form onSubmit={handleSubmit(action)} className={`w-full ${className}`}>
-        <FormTitle title='What brings to Career Connect?' />
-        <ul className='mb-1 flex flex-col'>
-          {options.map(({ text, value }) => (
-            <label
-              className={`py-2 px-4 text-lg border mb-4 rounded-md bg-white   cursor-pointer ${
-                selected === value
-                  ? 'border-2 border-blue-600'
-                  : 'border-2 hover:border-blue-500'
-              } `}
-              key={text}
-            >
-              <input
-                value={value}
-                type='radio'
-                {...register('role')}
-                className='hidden'
-              />
-              {text}
-            </label>
-          ))}
+        <FormTitle
+          title='What brings you to'
+          highlight='CareerConnect?'
+          subtitle="We'll tailor your workspace based on how you plan to use it."
+        />
+
+        <ul className='mb-4 flex flex-col gap-3'>
+          {options.map(({ title, description, value, icon: Icon }) => {
+            const isSelected = selected === value;
+            return (
+              <label
+                key={value}
+                className={`p-4 rounded-2xl cursor-pointer transition-all flex items-center justify-between gap-4 ${
+                  isSelected
+                    ? 'bg-primary-soft border-2 border-primary shadow-sm'
+                    : 'bg-canvas/70 dark:bg-surface-subtle/60 border border-border hover:border-primary/50'
+                }`}
+              >
+                <input
+                  value={value}
+                  type='radio'
+                  {...register('role')}
+                  className='hidden'
+                />
+                <div className='flex items-start gap-3.5 min-w-0'>
+                  <span
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                      isSelected
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'bg-surface border border-border text-muted'
+                    }`}
+                  >
+                    <Icon className='w-4 h-4' />
+                  </span>
+                  <div className='min-w-0'>
+                    <div
+                      className={`font-display text-sm sm:text-base font-bold ${
+                        isSelected ? 'text-primary-ink' : 'text-ink'
+                      }`}
+                    >
+                      {title}
+                    </div>
+                    <p className='text-xs text-muted mt-0.5 leading-relaxed'>
+                      {description}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                    isSelected
+                      ? 'border-primary bg-primary'
+                      : 'border-border bg-surface'
+                  }`}
+                >
+                  {isSelected && (
+                    <span className='w-2 h-2 rounded-full bg-white' />
+                  )}
+                </span>
+              </label>
+            );
+          })}
         </ul>
 
         {formState.errors.role?.message && (
           <FormError
-            className='ml-2 text-base'
+            className='mb-3 block'
             message={formState.errors.role?.message}
             id='user-type-error'
           />
         )}
-        <div className='flex justify-between gap-4 mt-2'>
+
+        <div className='flex items-center justify-between gap-3 pt-2'>
           <Button
             type='button'
-            classname='w-24'
+            classname='px-5 py-2.5 rounded-xl font-semibold inline-flex items-center gap-2'
             onClick={goBack}
-            category='normal'
+            category='outlined'
           >
-            Back
+            <FiArrowLeft className='w-4 h-4' />
+            <span>Back</span>
           </Button>
-          <Button disabled={!selected} type='submit' classname='w-24'>
-            Next
+          <Button
+            disabled={!selected}
+            type='submit'
+            classname='px-6 py-2.5 rounded-xl font-semibold inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <span>Continue</span>
+            <FiArrowRight className='w-4 h-4' />
           </Button>
         </div>
       </form>

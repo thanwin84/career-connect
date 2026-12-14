@@ -1,10 +1,8 @@
 import { useMutation } from '@/hooks';
 import { registerUserRequest } from '@/lib/api';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
 export const useCreateUser = () => {
-  const navigate = useNavigate();
   const {
     mutate: createUser,
     isError,
@@ -12,12 +10,9 @@ export const useCreateUser = () => {
     error,
     isPending,
   } = useMutation(registerUserRequest, {
-    onSuccess: () => {
-      toast.success('Registration is successfull');
-      navigate('/email-confirmation');
-    },
-    onError: (error: any) => {
-      toast.error(error?.response?.data.message);
+    onError: (error: unknown) => {
+      const err = error as { response?: { data?: { message?: string } } };
+      toast.error(err?.response?.data?.message || 'Registration failed');
     },
   });
   return {

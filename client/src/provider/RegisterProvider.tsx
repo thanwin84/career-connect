@@ -4,7 +4,11 @@ import { ReactNode, useState } from 'react';
 
 export const RegisterProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<PartialUser>({});
-  const { createUser, isPending: isFormPending } = useCreateUser();
+  const {
+    createUser,
+    isPending: isFormPending,
+    isSuccess: isRegistrationSuccess,
+  } = useCreateUser();
   function handleAddUser(data: PartialUser) {
     setUser((prev) => ({ ...prev, ...data }));
   }
@@ -30,6 +34,7 @@ export const RegisterProvider = ({ children }: { children: ReactNode }) => {
         handleAddUser,
         submitRegistration,
         isFormPending,
+        isRegistrationSuccess,
       }}
     >
       {children}

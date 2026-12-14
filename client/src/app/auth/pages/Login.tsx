@@ -1,12 +1,15 @@
 import { LoadingPage, Password, LoadingButton, Button } from '@/components/ui';
+import AuroraGridBackdrop from '@/components/ui/AuroraGridBackdrop';
 import TransitionPage from '@/components/ui/TransitionPage';
 import { useLoginUser } from '@/hooks/api';
 import { UserFormType, userFormSchema } from '@/lib/schemas';
 import { useUserStore } from '@/lib/store/userStore';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, FormProvider } from 'react-hook-form';
+import { FiArrowRight, FiMail } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import { FormInput } from '@/components/forms';
+import FormTitle from '../components/register/FormTitle';
 
 export default function Login() {
   const methods = useForm<Pick<UserFormType, 'email' | 'password'>>({
@@ -21,50 +24,68 @@ export default function Login() {
   }
 
   return (
-    <main className='h-screen bg-gray-100 dark:bg-zinc-900 py-10'>
-      <TransitionPage>
-        <div className=' bg-white  dark:border dark:border-gray-500 p-8 w-4/6 lg:w-2/5 shadow-lg rounded-md mx-auto  dark:bg-zinc-800'>
-          <FormProvider {...methods}>
-            <form onSubmit={methods.handleSubmit(loginUser)}>
-              <h2 className='text-2xl mb-1 text-blue-800  dark:text-white font-semibold'>
-                Login
-              </h2>
-              <p className='text-slate-700 dark:text-slate-300 mb-2'>
-                Login to land your dream job.
-              </p>
+    <main className='relative overflow-hidden min-h-[calc(100vh-4rem)] bg-canvas text-ink py-10 sm:py-16 px-4 transition-colors duration-200'>
+      <AuroraGridBackdrop />
+      <div className='relative z-10 max-w-md mx-auto'>
+        <TransitionPage>
+          <div className='w-full overflow-hidden bg-surface/90 backdrop-blur-md border border-border shadow-xl shadow-blue-950/5 dark:shadow-black/40 rounded-2xl'>
+            {/* Top Gradient Accent Bar */}
+            <div
+              aria-hidden='true'
+              className='h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500'
+            />
 
-              <FormInput
-                label='Email'
-                type='email'
-                placeholder='Enter your email'
-                className='mb-2'
-                name='email'
+            <div className='p-6 sm:p-8'>
+              <FormTitle
+                title='Welcome'
+                highlight='back'
+                subtitle='Sign in to manage your applications and explore new roles.'
               />
-              <Password className='mb-4' />
-              {isPending ? (
-                <LoadingButton />
-              ) : (
-                <Button
-                  type='submit'
-                  loadingText='loading..'
-                  classname='w-full'
+
+              <FormProvider {...methods}>
+                <form
+                  onSubmit={methods.handleSubmit(loginUser)}
+                  className='space-y-4'
                 >
-                  Login
-                </Button>
-              )}
-              <p className='text-center mt-2 dark:text-slate-100'>
-                Not a member yet?{' '}
-                <Link
-                  to='/register'
-                  className='text-blue-500 hover:text-blue-700 hover:underline'
-                >
-                  Register
-                </Link>
-              </p>
-            </form>
-          </FormProvider>
-        </div>
-      </TransitionPage>
+                  <FormInput
+                    label='Email Address'
+                    type='email'
+                    placeholder='alex@example.com'
+                    icon={<FiMail className='w-4 h-4' />}
+                    name='email'
+                  />
+                  <Password />
+
+                  <div className='pt-2'>
+                    {isPending ? (
+                      <LoadingButton />
+                    ) : (
+                      <Button
+                        type='submit'
+                        loadingText='loading..'
+                        classname='w-full py-2.5 rounded-xl font-semibold inline-flex items-center justify-center gap-2'
+                      >
+                        <span>Sign in</span>
+                        <FiArrowRight className='w-4 h-4' />
+                      </Button>
+                    )}
+                  </div>
+                </form>
+              </FormProvider>
+            </div>
+
+            <div className='px-6 sm:px-8 py-4 bg-surface-subtle/50 border-t border-border text-center text-sm text-muted'>
+              Not a member yet?{' '}
+              <Link
+                to='/register'
+                className='font-semibold text-primary hover:text-primary-hover transition-colors'
+              >
+                Create an account
+              </Link>
+            </div>
+          </div>
+        </TransitionPage>
+      </div>
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import TransitionPage from '@/components/ui/TransitionPage';
+import AuroraGridBackdrop from '@/components/ui/AuroraGridBackdrop';
 import useMultiStep from '@/hooks/useMultiStep';
 import { Link } from 'react-router-dom';
 
@@ -8,36 +9,72 @@ import {
   ProgressSteps,
   RoleForm,
 } from '../components/register';
+import RegistrationSuccessView from '../components/register/RegistrationSuccessView';
 import { RegisterProvider } from '@/provider';
+import { useRegisterContext } from '@/contexts';
 
-const titles = ['Create Account', 'Describe yourself', 'Add Profile Photo'];
-export default function Register() {
+const titles = ['Create Account', 'Your Role', 'Profile Photo'];
+
+function RegisterCardContent() {
+  const { user, isRegistrationSuccess } = useRegisterContext();
   const { step, steps, currentStep, next, back } = useMultiStep([
     <BasicInformationForm next={() => next()} />,
     <RoleForm next={() => next()} goBack={() => back()} />,
     <AddProfilePhotoForm goBack={() => back()} />,
   ]);
 
+  if (isRegistrationSuccess) {
+    return (
+      <div className='px-6 sm:px-8'>
+        <RegistrationSuccessView email={user.email} />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className='px-6 sm:px-8'>
+        <ProgressSteps
+          className='mx-auto pt-6 pb-5 border-b border-border'
+          totalSteps={steps.length}
+          currentStep={currentStep}
+          stepTitles={titles}
+        />
+
+        <div className='mx-auto pt-6 pb-6'>{step}</div>
+      </div>
+
+      {/* Footer Link Strip */}
+      <div className='px-6 sm:px-8 py-4 bg-surface-subtle/50 border-t border-border text-center text-sm text-muted'>
+        Already have an account?{' '}
+        <Link
+          className='font-semibold text-primary hover:text-primary-hover transition-colors'
+          to={'/login'}
+        >
+          Sign in
+        </Link>
+      </div>
+    </>
+  );
+}
+
+export default function Register() {
   return (
     <RegisterProvider>
-      <main className='bg-gray-100 dark:bg-zinc-900  min-h-screen py-6'>
-        <TransitionPage>
-          <div className='w-[90%] bg-white dark:bg-zinc-800 md:w-[45%] mx-auto px-6 rounded-md shadow-md'>
-            <ProgressSteps
-              className=' mx-auto pt-6'
-              totalSteps={steps.length}
-              currentStep={currentStep}
-              stepTitles={titles}
-            />
-            <div className='mx-auto pb-4'>{step}</div>
-            <p className='pb-6 text-center text-slate-800 dark:text-slate-300'>
-              Are you already registered?{' '}
-              <Link className='text-blue-400 hover:text-blue-500' to={'/login'}>
-                Login
-              </Link>
-            </p>
-          </div>
-        </TransitionPage>
+      <main className='relative overflow-hidden bg-canvas text-ink min-h-[calc(100vh-4rem)] py-8 sm:py-12 px-4 transition-colors duration-200'>
+        <AuroraGridBackdrop />
+        <div className='relative z-10 max-w-xl mx-auto'>
+          <TransitionPage>
+            <div className='w-full overflow-hidden bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl shadow-blue-950/5 dark:shadow-black/40'>
+              {/* Top Gradient Accent Bar */}
+              <div
+                aria-hidden='true'
+                className='h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500'
+              />
+              <RegisterCardContent />
+            </div>
+          </TransitionPage>
+        </div>
       </main>
     </RegisterProvider>
   );
