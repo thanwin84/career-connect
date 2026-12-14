@@ -9,22 +9,22 @@ type Props = {
 
 export default function HomeMobileNavbarLinks({ closeFn }: Props) {
   const styles = {
-    active: 'dark:text-slate-100 font-medium  text-blue-500',
-    normal: 'dark:text-slate-200',
+    active: 'font-semibold text-primary-ink bg-primary-soft px-3 py-2 rounded-lg',
+    normal: 'text-muted hover:text-ink hover:bg-surface-subtle px-3 py-2 rounded-lg transition-colors',
   };
   return (
-    <nav className='dark:bg-zinc-800 px-4 h-screen'>
+    <nav className='bg-surface px-4 h-screen border-r border-border'>
       <div className='flex justify-between'>
         <Logo className='w-36 mt-5' />
         <button
           onClick={closeFn}
-          className='self-end  text-gray-400 hover:text-gray-300 hover:text-2xl text-xl'
+          className='self-end text-muted hover:text-ink text-xl transition-colors'
         >
           <CrossIcon />
         </button>
       </div>
-      <span className='block border-b mt-10'></span>
-      <ul className='flex flex-col gap-4 pt-14'>
+      <span className='block border-b border-border mt-8'></span>
+      <ul className='flex flex-col gap-2 pt-8'>
         {links.map((link) => (
           <NavLink
             key={link.name}
