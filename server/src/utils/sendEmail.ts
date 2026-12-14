@@ -1,7 +1,8 @@
+import { Prisma } from '@prisma/client';
 import { appConfig } from '../config/appConfig';
 import { createTransport } from 'nodemailer';
 import { logger } from './logger';
-import { User } from '../models/user.model';
+import { prisma } from '../db/prisma';
 import bcrypt from 'bcrypt';
 
 const transporter = createTransport({
@@ -41,16 +42,15 @@ export async function sendEmail({
   emailType,
   to,
   userId,
-  session,
+  tx,
 }: {
   emailType: 'emailVerify' | 'forgotPassword';
   to: string;
   userId: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  session: any;
+  tx?: Prisma.TransactionClient;
 }) {
   const hashedToken = await bcrypt.hash(userId, 10);
-  const expiryTime = Date.now() + 1000 * 60 * 5;
+  const expiryTime = new Date(Date.now() + 1000 * 60 * 5);
   const verificationUrl = `${appConfig.FRONT_END_BASE_URL}/${
     emailType === 'emailVerify' ? 'email-verify' : 'forgotPassword'
   }?token=${hashedToken}`;
@@ -65,16 +65,14 @@ export async function sendEmail({
     },
   };
 
-  const user = await User.findByIdAndUpdate(
-    userId,
-    {
-      $set:
-        emailType === 'emailVerify'
-          ? { ...toUpdate.emailVerification }
-          : { ...toUpdate.passwordVerify },
-    },
-    { session }
-  );
+  const db = tx ?? prisma;
+  const user = await db.user.update({
+    where: { id: userId },
+    data:
+      emailType === 'emailVerify'
+        ? toUpdate.emailVerification
+        : toUpdate.passwordVerify,
+  });
   try {
     await transporter.sendMail({
       from: 'thanwin@mail.com',
