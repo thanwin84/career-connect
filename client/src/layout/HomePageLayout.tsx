@@ -11,9 +11,9 @@ export default function HomePageLayout() {
   useCurrentUser();
 
   return (
-    <main className='relative w-full min-h-screen bg-slate-50 dark:bg-stone-800'>
+    <main className='relative w-full min-h-screen bg-canvas text-ink transition-colors duration-200'>
       <HomeNavbar
-        className='fixed top-0 left-0 w-full z-20 bg-white/80 dark:bg-stone-900/80 backdrop-blur-md shadow-sm'
+        className='fixed top-0 left-0 w-full z-20 bg-surface/85 backdrop-blur-md border-b border-border'
         isLoggedIn={isLoggedIn}
       />
 

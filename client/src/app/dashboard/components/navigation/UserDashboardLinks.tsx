@@ -7,10 +7,11 @@ import { NavLink } from 'react-router-dom';
 type Props = {
   className?: string;
 };
-const commonStyle = 'w-full  flex px-2 py-1 rounded-md mb-6 gap-6 text-xl mb-4';
-const linkStyle = `text-gray-700 hover:text-blue-600 dark:hover:text-blue-500 dark:text-white`;
-const loadingStyle = `text-blue-400  dark:hover:text-blue-500 dark:text-white`;
-const activeStyle = `text-blue-700 dark:text-blue-500  hover:text-blue-600`;
+const commonStyle =
+  'w-full flex items-center px-3 py-2.5 rounded-lg mb-1.5 gap-3.5 text-sm font-medium transition-colors';
+const linkStyle = 'text-muted hover:text-ink hover:bg-surface-subtle';
+const loadingStyle = 'text-primary-ink bg-primary-soft/60';
+const activeStyle = 'text-primary-ink bg-primary-soft font-semibold';
 
 export default function UserDashboardLinks({ className }: Props) {
   const { toggleOpen, showSmallSidebar } = useSheetContext();

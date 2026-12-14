@@ -17,11 +17,11 @@ export default function MyJob({}: Props) {
   };
   // TODO: after refresh tab should not change it back to start
   return (
-    <div className='bg-slate-50 dark:bg-stone-900  h-screen'>
+    <div className='bg-canvas min-h-screen p-4 transition-colors duration-200'>
       <Tabs
         tabs={Object.values(tabs)}
         defaultTab={tabs.ALL}
-        className='dark:bg-stone-900'
+        className='bg-canvas'
         tabFontSize='text-sm'
       >
         <TabContentList>

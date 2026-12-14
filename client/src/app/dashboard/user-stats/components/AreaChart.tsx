@@ -12,13 +12,32 @@ type Props = {
 };
 export default function AreaChartComponent({ data }: Props) {
   return (
-    <ResponsiveContainer width="100%" height={400}>
+    <ResponsiveContainer width='100%' height={360}>
       <AreaChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="date" />
-        <YAxis allowDecimals={false} />\
-        <Tooltip />
-        <Area type="monotone" dataKey="count" stroke="#8884d8" fill="#8884d8" />
+        <defs>
+          <linearGradient id='primaryAreaFill' x1='0' y1='0' x2='0' y2='1'>
+            <stop offset='5%' stopColor='rgb(var(--color-primary))' stopOpacity={0.28} />
+            <stop offset='95%' stopColor='rgb(var(--color-primary))' stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray='3 3' stroke='rgb(var(--color-border))' />
+        <XAxis dataKey='date' stroke='rgb(var(--color-muted))' fontSize={12} />
+        <YAxis allowDecimals={false} stroke='rgb(var(--color-muted))' fontSize={12} />
+        <Tooltip
+          contentStyle={{
+            backgroundColor: 'rgb(var(--color-surface))',
+            borderColor: 'rgb(var(--color-border))',
+            color: 'rgb(var(--color-ink))',
+            borderRadius: '0.5rem',
+          }}
+        />
+        <Area
+          type='monotone'
+          dataKey='count'
+          stroke='rgb(var(--color-primary))'
+          strokeWidth={2}
+          fill='url(#primaryAreaFill)'
+        />
       </AreaChart>
     </ResponsiveContainer>
   );

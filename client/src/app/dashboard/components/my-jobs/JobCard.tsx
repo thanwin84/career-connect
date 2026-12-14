@@ -18,20 +18,20 @@ export default function JobCard({
 
   return (
     <article
-      className={`dark:bg-stone-800 bg-white   px-6 py-4 rounded-md flex gap-4  ${className} hover:border  hover:border-blue-500 `}
+      className={`bg-surface border border-border px-5 py-4 rounded-xl flex gap-4 shadow-sm hover:border-primary/60 transition-colors ${className ?? ''}`}
     >
-      <span className='text-2xl my-auto font-extrabold text-blue-500'>
+      <span className='w-10 h-10 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center text-lg my-auto font-bold shrink-0'>
         {company.substring(0, 1)}
       </span>
-      <div className='space-y-3'>
-        <p className='text-xl font-semibold text-slate-900 dark:text-slate-100'>
+      <div className='space-y-2 min-w-0'>
+        <p className='text-base font-semibold text-ink truncate'>
           {job.position}
         </p>
-        <p className='flex gap-4 text-sm'>
-          <span className='font-semibold text-slate-800 dark:text-slate-200'>
+        <p className='flex gap-3 text-sm'>
+          <span className='font-medium text-ink'>
             {company}
           </span>
-          <span className='text-slate-600 dark:text-slate-300'>
+          <span className='text-muted'>
             {job.jobLocation.city}, {job.jobLocation.country}
           </span>
         </p>

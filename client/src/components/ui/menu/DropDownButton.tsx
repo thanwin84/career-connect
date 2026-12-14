@@ -17,7 +17,7 @@ export default function DropDownButton({
   return (
     <button
       type='button'
-      className={`w-full px-2 py-1 rounded-md flex justify-between    dark:bg-stone-800 border border-slate-200 hover:border-blue-400 dark:border-slate-600 dark:hover:border-blue-600 dark:text-slate-100 ${className} `}
+      className={`w-full px-3 py-1.5 rounded-lg flex items-center justify-between gap-2 bg-surface border border-border hover:border-primary/60 text-ink transition-colors ${className ?? ''}`}
       onClick={() => toggleDropdown()}
       aria-label={
         isDropdownOpen

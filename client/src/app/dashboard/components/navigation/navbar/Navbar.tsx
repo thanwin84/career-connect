@@ -7,22 +7,22 @@ import { FaAlignLeft } from 'react-icons/fa';
 export default function Navbar({ className }: { className?: string }) {
   return (
     <nav
-      className={`w-full flex justify-between px-4 py-4 shadow-sm  border-b dark:border-none ${className}`}
+      className={`w-full flex justify-between items-center px-6 py-3.5 bg-surface border-b border-border transition-colors duration-200 ${className ?? ''}`}
     >
-      <TriggerButton className='text-blue-400 hover:text-blue-600'>
-        <FaAlignLeft size={20} />
+      <TriggerButton className='text-muted hover:text-ink transition-colors'>
+        <FaAlignLeft size={18} />
       </TriggerButton>
       <div>
         <Logo className='lg:hidden w-36' />
-        <h1 className='hidden lg:block text-2xl text-slate-700 font-semibold dark:text-white'>
+        <h1 className='hidden lg:block text-lg text-ink font-semibold tracking-tight'>
           Dashboard
         </h1>
       </div>
-      <div className='flex gap-3'>
+      <div className='flex items-center gap-3'>
         <NavbarActions />
-        <div className='border-l h-8 my-auto' />
+        <div className='border-l border-border h-6 my-auto' />
         <Link
-          className='px-4 py-2 dark:text-slate-200 my-auto hover:border-b hover:border-b-blue-500 hover:text-blue-700  font-semibold'
+          className='px-4 py-2 text-sm font-semibold bg-primary hover:bg-primary-hover text-white rounded-lg shadow-sm transition-colors'
           to={'/post-jobs'}
         >
           Post Job

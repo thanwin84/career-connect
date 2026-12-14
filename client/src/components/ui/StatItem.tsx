@@ -19,49 +19,63 @@ export default function StatItem({
 }: Props) {
   const colors = {
     orange: {
-      border: 'border-orange-400',
-      text: 'text-orange-500',
-      icon: 'text-orange-600',
-      iconBg: 'bg-orange-100',
+      border: 'border-border',
+      badgeBg: 'bg-warning-soft',
+      badgeText: 'text-warning-ink',
+      dot: 'bg-warning',
+      countText: 'text-ink',
     },
     blue: {
-      border: 'border-blue-400',
-      text: 'text-blue-500',
-      icon: 'text-blue-600',
-      iconBg: 'bg-blue-100',
+      border: 'border-border',
+      badgeBg: 'bg-primary-soft',
+      badgeText: 'text-primary-ink',
+      dot: 'bg-primary',
+      countText: 'text-ink',
     },
     red: {
-      border: 'border-red-400',
-      text: 'text-red-500',
-      icon: 'text-red-600',
-      iconBg: 'bg-red-100',
+      border: 'border-border',
+      badgeBg: 'bg-danger-soft',
+      badgeText: 'text-danger-ink',
+      dot: 'bg-danger',
+      countText: 'text-ink',
     },
     green: {
-      border: 'border-green-400',
-      text: 'text-green-500',
-      icon: 'text-green-600',
-      iconBg: 'bg-green-100',
+      border: 'border-border',
+      badgeBg: 'bg-success-soft',
+      badgeText: 'text-success-ink',
+      dot: 'bg-success',
+      countText: 'text-ink',
     },
   };
 
+  const palette = colors[color] ?? colors.blue;
+
   return (
     <div
-      className={`w-full p-6 bg-white dark:bg-stone-800 rounded-md flex flex-col  gap-4 text-2xl border-b-4 ${className}  ${colors[color]?.border}  `}
+      className={`w-full p-5 bg-surface rounded-xl border ${palette.border} shadow-sm flex flex-col gap-3 transition-colors duration-200 ${className ?? ''}`}
     >
-      <div className='flex justify-between'>
-        <span className={`font-bold  ${colors[color]?.text} my-auto`}>
-          {count}
-        </span>
-        <div className={`my-auto rounded-sm p-4`}>
-          <span className={` my-auto dark:text-white`}>{icon}</span>
-        </div>
-      </div>
-      <div>
+      <div className='flex items-center justify-between gap-3'>
         <span
           id={id}
-          className='text-sm dark:text-slate-100 font-semibold text-slate-800 text-nowrap'
+          className='text-sm font-medium text-muted truncate'
         >
           {title}
+        </span>
+        <div
+          className={`rounded-lg p-2.5 shrink-0 ${palette.badgeBg} ${palette.badgeText}`}
+        >
+          <span className='block text-lg'>{icon}</span>
+        </div>
+      </div>
+      <div className='flex items-center justify-between'>
+        <span className={`text-3xl font-bold tracking-tight ${palette.countText}`}>
+          {count}
+        </span>
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${palette.badgeBg} ${palette.badgeText}`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${palette.dot}`} />
+          Active
         </span>
       </div>
     </div>
