@@ -346,11 +346,11 @@ export const usersNameAutocompleteSuggestionService = async (
   const rows = await prisma.user.findMany({
     where: term
       ? {
-        OR: [
-          { firstName: { contains: term, mode: 'insensitive' } },
-          { email: { contains: term, mode: 'insensitive' } },
-        ],
-      }
+          OR: [
+            { firstName: { contains: term, mode: 'insensitive' } },
+            { email: { contains: term, mode: 'insensitive' } },
+          ],
+        }
       : undefined,
     take: 10,
     select: {
