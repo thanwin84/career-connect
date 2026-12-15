@@ -8,6 +8,7 @@ import {
   registerUser,
 } from '../service/auth.service';
 import { generateToken } from '../utils/token.utils';
+import { formatUserResponse } from '../utils/format';
 
 declare module 'express-serve-static-core' {
   interface Response {
@@ -41,11 +42,16 @@ const login = asyncHandler(async (req: Request, res: Response) => {
     expires: new Date(Date.now() + oneDay),
     sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
   };
-  user.password = '';
   res
     .status(statusCodes.OK)
     .cookie('token', token, options)
-    .json(new ApiResponse(statusCodes.OK, user, 'login is successfull'));
+    .json(
+      new ApiResponse(
+        statusCodes.OK,
+        formatUserResponse(user),
+        'login is successfull'
+      )
+    );
 });
 
 const logout = asyncHandler(async (req: Request, res: Response) => {

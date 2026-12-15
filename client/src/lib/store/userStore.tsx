@@ -44,8 +44,9 @@ export const useUserStore = create<Store>((set) => ({
         draft.user = user;
         draft.isLoggedIn = true;
         draft.userAvatar = user.avatar?.url || null;
-        draft.permissions =
-          user?.role.map((item) => item.permissions).flat() || [];
+        draft.permissions = Array.isArray(user?.role)
+          ? user.role.flatMap((item) => item?.permissions || [])
+          : [];
       })
     ),
   addCurrentSelectedUser: (user: User) =>
