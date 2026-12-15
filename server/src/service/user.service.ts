@@ -1,28 +1,42 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import mongoose from 'mongoose';
 import { redisClient } from '../config/redis';
+import { prisma } from '../db/prisma';
 import { BadRequestError, NotFoundError } from '../errors/customErrors';
 import { Job } from '../models/job.model';
 import { User } from '../models/user.model';
 import { educationSchema, userSchema } from '../schemas/userSchema';
 import { Pagination } from '../types';
 import { validId } from '../utils';
+import { formatUserResponse } from '../utils/format';
 import { deleteAsset, uploadOnCloudinary } from '../utils/cloudinary';
 
 export const currentUser = async (userId: string) => {
   validId('userId').parse(userId);
   let user;
-  const cachedUser = await redisClient.get(`users:${userId}`);
-  if (cachedUser) {
-    user = JSON.parse(cachedUser);
-  } else {
-    user = await User.findById(userId)
-      .populate('role worksAt')
-      .select('-password');
-    if (user) {
-      await redisClient.set(`users:${userId}`, JSON.stringify(user), {
-        EX: 60 * 60 * 6,
-      });
+  if (redisClient.isReady) {
+    const cachedUser = await redisClient.get(`users:${userId}`);
+    if (cachedUser) {
+      user = JSON.parse(cachedUser);
+    }
+  }
+  if (!user) {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        roles: { include: { role: true } },
+        worksAt: true,
+        location: true,
+        educationRecords: true,
+      },
+    });
+    if (dbUser) {
+      user = formatUserResponse(dbUser);
+      if (redisClient.isReady) {
+        await redisClient.set(`users:${userId}`, JSON.stringify(user), {
+          EX: 60 * 60 * 6,
+        });
+      }
     }
   }
 
