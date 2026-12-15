@@ -1,15 +1,27 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import mongoose from 'mongoose';
 import { redisClient } from '../config/redis';
 import { prisma } from '../db/prisma';
-import { BadRequestError, NotFoundError } from '../errors/customErrors';
-import { Job } from '../models/job.model';
-import { User } from '../models/user.model';
+import { NotFoundError } from '../errors/customErrors';
 import { educationSchema, userSchema } from '../schemas/userSchema';
 import { Pagination } from '../types';
 import { validId } from '../utils';
 import { formatUserResponse } from '../utils/format';
 import { deleteAsset, uploadOnCloudinary } from '../utils/cloudinary';
+
+const userInclude = {
+  roles: { include: { role: true } },
+  worksAt: { include: { location: true } },
+  location: true,
+  educationRecords: true,
+};
+
+const cacheUser = async (userId: string, formattedUser: any) => {
+  if (redisClient.isReady) {
+    await redisClient.set(`users:${userId}`, JSON.stringify(formattedUser), {
+      EX: 60 * 60 * 6,
+    });
+  }
+};
 
 export const currentUser = async (userId: string) => {
   validId('userId').parse(userId);
@@ -23,20 +35,11 @@ export const currentUser = async (userId: string) => {
   if (!user) {
     const dbUser = await prisma.user.findUnique({
       where: { id: userId },
-      include: {
-        roles: { include: { role: true } },
-        worksAt: true,
-        location: true,
-        educationRecords: true,
-      },
+      include: userInclude,
     });
     if (dbUser) {
       user = formatUserResponse(dbUser);
-      if (redisClient.isReady) {
-        await redisClient.set(`users:${userId}`, JSON.stringify(user), {
-          EX: 60 * 60 * 6,
-        });
-      }
+      await cacheUser(userId, user);
     }
   }
 
@@ -48,8 +51,8 @@ export const currentUser = async (userId: string) => {
 
 export const getApplicationStatsService = async () => {
   const [users, jobs] = await Promise.all([
-    User.countDocuments(),
-    Job.countDocuments(),
+    prisma.user.count(),
+    prisma.job.count(),
   ]);
   return { users, jobs };
 };
@@ -59,96 +62,163 @@ export const updateUserService = async (
   userId: string,
   file?: Express.Multer.File
 ) => {
+  validId('userId').parse(userId);
   const updatedUser = { ...data };
   delete updatedUser.password;
-  userSchema
+  const parsed = userSchema
     .omit({ educationRecords: true, password: true, role: true })
+    .partial()
     .parse(updatedUser);
-  const user = await User.findById(userId);
-  if (!user) {
+
+  const existing = await prisma.user.findUnique({ where: { id: userId } });
+  if (!existing) {
     throw new NotFoundError('User does not exist');
   }
-  const oldAvatarPublicId = user.avatar?.publicId;
-  if (file) {
-    const updatedAvatarPath = await uploadOnCloudinary(file.path);
-    if (oldAvatarPublicId) {
-      await deleteAsset(oldAvatarPublicId);
-    }
-    if (updatedAvatarPath) {
-      updatedUser.avatar = {
-        url: updatedAvatarPath.url,
-        publicId: updatedAvatarPath.public_id,
+
+  const updateData: any = {};
+  if (parsed.firstName !== undefined) updateData.firstName = parsed.firstName;
+  if (parsed.lastName !== undefined) updateData.lastName = parsed.lastName;
+  if (parsed.email !== undefined) updateData.email = parsed.email;
+  if (parsed.phoneNumber !== undefined)
+    updateData.phoneNumber = parsed.phoneNumber;
+  if (parsed.accessStatus !== undefined)
+    updateData.accessStatus = parsed.accessStatus;
+  if (parsed.twoStepAuthentication !== undefined)
+    updateData.twoStepAuthentication = parsed.twoStepAuthentication;
+  if (parsed.worksAt) {
+    updateData.worksAt = { connect: { id: parsed.worksAt } };
+  }
+  if (parsed.location) {
+    if (existing.locationId) {
+      updateData.location = {
+        update: {
+          city: parsed.location.city,
+          country: parsed.location.country,
+          detailsAddress: parsed.location.detailsAddress,
+        },
+      };
+    } else {
+      updateData.location = {
+        create: {
+          city: parsed.location.city,
+          country: parsed.location.country,
+          detailsAddress: parsed.location.detailsAddress,
+        },
       };
     }
   }
-  const _updatedUser = await User.findByIdAndUpdate(userId, updatedUser, {
-    new: true,
-  }).select('-password');
-  await redisClient.set(`users:${userId}`, JSON.stringify(_updatedUser));
-  return _updatedUser;
+
+  if (file) {
+    const updatedAvatarPath = await uploadOnCloudinary(file.path);
+    if (existing.avatarPublicId) {
+      await deleteAsset(existing.avatarPublicId);
+    }
+    if (updatedAvatarPath) {
+      updateData.avatarUrl = updatedAvatarPath.url;
+      updateData.avatarPublicId = updatedAvatarPath.public_id;
+    }
+  }
+
+  const dbUser = await prisma.user.update({
+    where: { id: userId },
+    data: updateData,
+    include: userInclude,
+  });
+
+  const formatted = formatUserResponse(dbUser);
+  await cacheUser(userId, formatted);
+  return formatted;
 };
 
 export const uploadPhotoService = async (
   localFilePath: string,
   userId: string
 ) => {
-  const user = await User.findById(userId).select('-password');
-  if (!user) {
+  validId('userId').parse(userId);
+  const existing = await prisma.user.findUnique({ where: { id: userId } });
+  if (!existing) {
     throw new NotFoundError(`User with id ${userId} is not found`);
   }
+
+  let avatarUrl = existing.avatarUrl;
+  let avatarPublicId = existing.avatarPublicId;
   if (localFilePath) {
     const uploadedPhoto = await uploadOnCloudinary(localFilePath);
-    const oldPhotoPublicId = user.avatar?.publicId;
     if (uploadedPhoto) {
-      user.avatar = {
-        publicId: uploadedPhoto.public_id,
-        url: uploadedPhoto.url,
-      };
+      avatarPublicId = uploadedPhoto.public_id;
+      avatarUrl = uploadedPhoto.url;
     }
-    if (oldPhotoPublicId) {
-      await deleteAsset(oldPhotoPublicId);
+    if (existing.avatarPublicId) {
+      await deleteAsset(existing.avatarPublicId);
     }
   }
-  await user.save();
-  await redisClient.set(`users:${userId}`, JSON.stringify(user));
-  return user;
+
+  const dbUser = await prisma.user.update({
+    where: { id: userId },
+    data: { avatarUrl, avatarPublicId },
+    include: userInclude,
+  });
+
+  const formatted = formatUserResponse(dbUser);
+  await cacheUser(userId, formatted);
+  return formatted;
 };
 
 export const addEducationEntryService = async (data: any, userId: string) => {
-  educationSchema.parse(data);
-  const updatedUser = await User.findOneAndUpdate(
-    { _id: userId },
-    { $push: { educationRecords: data } },
-    { new: true }
-  ).select('-password');
-  await redisClient.set(`users:${userId}`, JSON.stringify(updatedUser));
-  return updatedUser;
+  validId('userId').parse(userId);
+  const parsed = educationSchema.parse(data);
+
+  const existing = await prisma.user.findUnique({ where: { id: userId } });
+  if (!existing) {
+    throw new NotFoundError(`User with id ${userId} is not found`);
+  }
+
+  await prisma.educationRecord.create({
+    data: {
+      userId,
+      school: parsed.school,
+      department: parsed.department,
+      degree: parsed.degree,
+      startMonth: parsed.startMonth,
+      startYear: parsed.startYear,
+      endMonth: parsed.endMonth,
+      endYear: parsed.endYear,
+      currentlyStudying: parsed.currentlyStudying ?? false,
+    },
+  });
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    include: userInclude,
+  });
+
+  const formatted = formatUserResponse(dbUser);
+  await cacheUser(userId, formatted);
+  return formatted;
 };
 
 export const deleteAddEducationEntryService = async (
   recordId: string,
   userId: string
 ) => {
-  const records = await User.findOne(
-    { _id: userId, 'educationRecords._id': recordId },
-    { 'educationRecords.$': 1 }
-  );
-  if (!records) {
+  validId('recordId').parse(recordId);
+  validId('userId').parse(userId);
+
+  const record = await prisma.educationRecord.findFirst({
+    where: { id: recordId, userId },
+  });
+  if (!record) {
     throw new NotFoundError('Record does not exists');
   }
 
-  const updatedUser = await User.findByIdAndUpdate(
-    userId,
-    {
-      $pull: { educationRecords: { _id: recordId } },
-    },
-    { new: true }
-  ).select('-password');
+  await prisma.educationRecord.delete({ where: { id: recordId } });
 
-  if (!updatedUser) {
-    throw new BadRequestError('User not found');
-  } else {
-    await redisClient.set(`users:${userId}`, JSON.stringify(updatedUser));
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    include: userInclude,
+  });
+  if (dbUser) {
+    await cacheUser(userId, formatUserResponse(dbUser));
   }
 };
 
@@ -157,23 +227,37 @@ export const updateEducationEntryService = async (
   userId: string,
   recordId: string
 ) => {
-  educationSchema.parse(data);
   validId('userId').parse(userId);
   validId('recordId').parse(recordId);
+  const parsed = educationSchema.parse(data);
 
-  const updatedUser = await User.findOneAndUpdate(
-    { _id: userId, 'educationRecords._id': recordId },
-    {
-      'educationRecords.$': data,
-    }
-  );
-  if (!updatedUser) {
-    throw new BadRequestError('Record is not found');
-  } else {
-    await redisClient.set(
-      `users:${userId}`,
-      JSON.stringify({ ...updatedUser, password: null })
-    );
+  const record = await prisma.educationRecord.findFirst({
+    where: { id: recordId, userId },
+  });
+  if (!record) {
+    throw new NotFoundError('Record is not found');
+  }
+
+  await prisma.educationRecord.update({
+    where: { id: recordId },
+    data: {
+      school: parsed.school,
+      department: parsed.department,
+      degree: parsed.degree,
+      startMonth: parsed.startMonth,
+      startYear: parsed.startYear,
+      endMonth: parsed.endMonth,
+      endYear: parsed.endYear,
+      currentlyStudying: parsed.currentlyStudying ?? false,
+    },
+  });
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    include: userInclude,
+  });
+  if (dbUser) {
+    await cacheUser(userId, formatUserResponse(dbUser));
   }
 };
 
@@ -183,62 +267,39 @@ export const getUserListService = async (
   sort: string = 'desc',
   _id?: string
 ) => {
-  const skip = (page - 1) * limit;
-  const sortOptions = {
-    asc: { createdAt: 1 },
-    desc: { createdAt: -1 },
-  } as const;
-  const query: any = {};
+  const safePage = Number.isFinite(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+  const skip = (safePage - 1) * safeLimit;
+
+  const where: any = {};
   if (_id) {
-    query._id = new mongoose.Types.ObjectId(_id);
+    validId('_id').parse(_id);
+    where.id = _id;
   }
-  const users = await User.aggregate([
-    {
-      $match: query,
-    },
-    {
-      $sort: sortOptions[sort as keyof typeof sortOptions],
-    },
-    {
-      $skip: skip,
-    },
-    { $limit: limit },
-    {
-      $lookup: {
-        from: 'companies',
-        localField: 'worksAt',
-        foreignField: '_id',
-        as: 'company',
-      },
-    },
-    {
-      $addFields: {
-        company: { $first: '$company' },
-      },
-    },
-    {
-      $project: {
-        password: 0,
-      },
-    },
-    {
-      $lookup: {
-        from: 'roles',
-        localField: 'role',
-        foreignField: '_id',
-        as: 'role',
-      },
-    },
+
+  const orderBy =
+    sort === 'asc'
+      ? { createdAt: 'asc' as const }
+      : { createdAt: 'desc' as const };
+
+  const [rows, usersCount] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      orderBy,
+      skip,
+      take: safeLimit,
+      include: userInclude,
+    }),
+    prisma.user.count({ where }),
   ]);
-  const usersCount = await User.countDocuments(query);
-  const totalPages = Math.ceil(usersCount / Number(limit));
+
   const pagination: Pagination = {
-    totalPages,
-    currentPage: page,
+    totalPages: Math.ceil(usersCount / safeLimit),
+    currentPage: safePage,
     totalItems: usersCount,
   };
   return {
-    users,
+    users: rows.map(formatUserResponse),
     pagination,
   };
 };
@@ -247,76 +308,74 @@ export const addPhoneNumberService = async (
   phoneNumber: string,
   userId: string
 ) => {
-  const user = await User.findById(userId).select('-password');
-  if (!user) {
+  validId('userId').parse(userId);
+  const existing = await prisma.user.findUnique({ where: { id: userId } });
+  if (!existing) {
     throw new NotFoundError(`User with id ${userId} is not found`);
   }
-  user.phoneNumber = phoneNumber;
-  await user.save();
-  await redisClient.set(`users:${userId}`, JSON.stringify(user));
+
+  const dbUser = await prisma.user.update({
+    where: { id: userId },
+    data: { phoneNumber },
+    include: userInclude,
+  });
+  await cacheUser(userId, formatUserResponse(dbUser));
 };
 
 export const toggleAccessStatusService = async (userId: string) => {
-  const user = await User.findById(userId);
-  if (!user) {
+  validId('userId').parse(userId);
+  const existing = await prisma.user.findUnique({ where: { id: userId } });
+  if (!existing) {
     throw new NotFoundError(`User with id ${userId} is not found`);
   }
-  user.accessStatus = !user.accessStatus;
-  return await user.save();
+
+  const dbUser = await prisma.user.update({
+    where: { id: userId },
+    data: { accessStatus: !existing.accessStatus },
+    include: userInclude,
+  });
+  const formatted = formatUserResponse(dbUser);
+  await cacheUser(userId, formatted);
+  return formatted;
 };
 
 export const usersNameAutocompleteSuggestionService = async (
-  search: string
+  search: string = ''
 ) => {
-  const results = await User.find({
-    $or: [
-      { firstName: { $regex: search, $options: 'i' } },
-      { email: { $regex: search, $options: 'i' } },
-    ],
-  })
-    .limit(10) // Limit the number of results
-    .select('firstName lastName _id');
+  const term = (search || '').trim();
+  const rows = await prisma.user.findMany({
+    where: term
+      ? {
+        OR: [
+          { firstName: { contains: term, mode: 'insensitive' } },
+          { email: { contains: term, mode: 'insensitive' } },
+        ],
+      }
+      : undefined,
+    take: 10,
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+    },
+  });
 
-  return results;
+  return rows.map((u) => ({
+    _id: u.id,
+    id: u.id,
+    firstName: u.firstName,
+    lastName: u.lastName,
+  }));
 };
 
 export const getUserByIdService = async (userId: string) => {
   validId('userId').parse(userId);
-  const users = await User.aggregate([
-    {
-      $match: {
-        _id: new mongoose.Types.ObjectId(userId),
-      },
-    },
-    {
-      $lookup: {
-        from: 'companies',
-        localField: 'worksAt',
-        foreignField: '_id',
-        as: 'company',
-      },
-    },
-    {
-      $addFields: {
-        company: { $first: '$company' },
-      },
-    },
-    {
-      $project: {
-        password: 0,
-      },
-    },
-    {
-      $lookup: {
-        from: 'roles',
-        localField: 'role',
-        foreignField: '_id',
-        as: 'role',
-      },
-    },
-  ]);
-  if (!users) {
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    include: userInclude,
+  });
+  if (!dbUser) {
     throw new NotFoundError(`User with id ${userId} is not found`);
   }
-  return users[0];
+  return formatUserResponse(dbUser);
 };

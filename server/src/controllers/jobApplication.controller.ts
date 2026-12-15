@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import asyncHandler from '../utils/asyncHandler';
-import { JobApplication } from '../models/jobApplication.model';
-import { NotFoundError } from '../errors/customErrors';
+import { prisma } from '../db/prisma';
 import { statusCodes } from '../constants';
 import { ApiResponse } from '../utils/ApiResponse';
 import {
@@ -16,9 +15,7 @@ import {
   updateManyJobApplicationStatusService,
 } from '../service/jobApplication.service';
 import { JobStatus } from '../types';
-import { Notification } from '../models/notification.model';
 import { Job_Update_Notification } from '../types/shared';
-import { Job } from '../models/job.model';
 import { onlineUsers, io } from '..';
 
 const apply = asyncHandler(async (req: Request, res: Response) => {
@@ -45,36 +42,26 @@ const updateApplicationStatus = asyncHandler(
   async (req: Request, res: Response) => {
     const { applicationId } = req.params;
 
-    await updateJobApplicationStatusService({
+    const application = await updateJobApplicationStatusService({
       applicationId: applicationId as string,
       userId: req.user.userId as string,
       status: req.body.status,
     });
 
-    const applicantion = await JobApplication.findById(applicationId);
-    if (!applicantion) {
-      throw new NotFoundError(
-        `Application with id ${applicationId} is not found`
-      );
-    }
-    const job = await Job.findById(applicantion?.jobId);
-    if (!job) {
-      throw new NotFoundError(`Job with id ${applicantion?.jobId} not found`);
-    }
     const data: Job_Update_Notification = {
-      company: 'Meta', //TODO: remove it later
-      position: job?.position,
+      company: application.job?.company?.name || 'Company',
+      position: application.job?.position || '',
       status: req.body.status,
       date: new Date().toString(),
     };
-    const notification = await Notification.create({
-      userId: applicantion?.candidateId,
-      type: 'job_update',
-      data,
+    const notification = await prisma.notification.create({
+      data: {
+        userId: application.candidateId,
+        type: 'job_update',
+        data: data as unknown as object,
+      },
     });
-    const recipentSocketId = onlineUsers.get(
-      applicantion.candidateId.toString()
-    );
+    const recipentSocketId = onlineUsers.get(application.candidateId);
 
     if (recipentSocketId) {
       io.to(recipentSocketId).emit('new_notification', notification);
@@ -99,7 +86,12 @@ const updateManyApplicationStatus = asyncHandler(
 
     const applicationIdList = Array.isArray(applicationIds)
       ? applicationIds.map((item) => String(item))
-      : [];
+      : typeof applicationIds === 'string' && applicationIds.trim()
+        ? applicationIds
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : [];
 
     const { modifiedCount } = await updateManyJobApplicationStatusService(
       status,
@@ -117,6 +109,7 @@ const updateManyApplicationStatus = asyncHandler(
       );
   }
 );
+
 const getAllJobApplications = asyncHandler(
   async (req: Request, res: Response) => {
     const {
@@ -126,6 +119,7 @@ const getAllJobApplications = asyncHandler(
       candidateId,
       recruiterId,
       sort,
+      candidateName,
     } = req.query;
     const data = await getAllJobApplicationsService({
       limit: Number(limit),
@@ -134,7 +128,7 @@ const getAllJobApplications = asyncHandler(
       candidateId: candidateId as string,
       recruiterId: recruiterId as string,
       sort: sort as string,
-      candidateName: sort as string,
+      candidateName: candidateName as string,
     });
     res
       .status(statusCodes.OK)
@@ -167,6 +161,7 @@ const getMyApplications = asyncHandler(async (req: Request, res: Response) => {
       )
     );
 });
+
 const getJobApplication = asyncHandler(async (req: Request, res: Response) => {
   const { applicationId } = req.params;
   const data = await getJobApplicationService(applicationId);

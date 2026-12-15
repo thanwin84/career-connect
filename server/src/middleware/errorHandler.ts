@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 interface CustomError extends Error {
   statusCode?: number;
+  status?: number;
 }
 const maskSessitiveData = (body: Record<string, string>) => {
   if (!body) {
@@ -86,7 +87,9 @@ const errorHandler = (
     return;
   }
 
-  res.status(err.statusCode || statusCodes.INTERNAL_SERVER_ERROR).json({
+  const resolvedStatus =
+    err.statusCode || err.status || statusCodes.INTERNAL_SERVER_ERROR;
+  res.status(resolvedStatus).json({
     success: false,
     message: err.message || 'Internal server error',
   });

@@ -27,6 +27,7 @@ const verifyVerificationCode = asyncHandler(
       res
         .status(statusCodes.OK)
         .json({ message: 'user has been approved', data: response });
+      return;
     }
     res.status(statusCodes.OK).json({ message: 'wrong code', data: response });
   }

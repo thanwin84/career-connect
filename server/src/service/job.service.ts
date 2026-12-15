@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import mongoose from 'mongoose';
 import {
   ExperianceLevel,
   JobStatus,
@@ -8,42 +7,58 @@ import {
   Sort,
   UserRole,
 } from '../types';
-import { Job } from '../models/job.model';
-import { NotFoundError } from '../errors/customErrors';
+import { prisma } from '../db/prisma';
+import { BadRequestError, NotFoundError } from '../errors/customErrors';
 import { redisClient } from '../config/redis';
 import { jobSchema } from '../schemas/jobSchema';
 import { validId } from '../utils';
-import { sortOptions } from '../config/appConfig';
-import { jobAggregationPipeline } from '../db/aggregationPipelines';
-import { Company } from '../models/company.model';
+import { formatJobResponse, toPrismaJobType } from '../utils/format';
+
+const jobInclude = {
+  jobLocation: true,
+  company: {
+    include: {
+      location: true,
+    },
+  },
+  createdBy: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      avatarUrl: true,
+      avatarPublicId: true,
+    },
+  },
+};
 
 export const getSingleJobService = async (jobId: string) => {
   validId('jobId').parse(jobId);
-  const cachedJob = await redisClient.get(`jobs:${jobId}`);
-  let job;
-  if (cachedJob) {
-    job = JSON.parse(cachedJob);
-    return job;
-  } else {
-    job = await Job.aggregate([
-      {
-        $match: {
-          _id: new mongoose.Types.ObjectId(jobId),
-        },
-      },
-      ...jobAggregationPipeline,
-    ]);
-
-    if (job) {
-      await redisClient.set(`jobs:${jobId}`, JSON.stringify(job[0]), {
-        EX: 60 * 60,
-      });
-    } else {
-      throw new NotFoundError(`Job with id ${jobId} is not found`);
+  if (redisClient.isReady) {
+    const cachedJob = await redisClient.get(`jobs:${jobId}`);
+    if (cachedJob) {
+      return JSON.parse(cachedJob);
     }
   }
 
-  return job[0];
+  const job = await prisma.job.findUnique({
+    where: { id: jobId },
+    include: jobInclude,
+  });
+
+  if (!job) {
+    throw new NotFoundError(`Job with id ${jobId} is not found`);
+  }
+
+  const formatted = formatJobResponse(job);
+  if (redisClient.isReady) {
+    await redisClient.set(`jobs:${jobId}`, JSON.stringify(formatted), {
+      EX: 60 * 60,
+    });
+  }
+
+  return formatted;
 };
 
 type GetAllJobsCreatedByUser = {
@@ -56,75 +71,72 @@ type GetAllJobsCreatedByUser = {
   currentUserRole: UserRole;
   userId: string;
 };
+
 export const getAllJobsCreatedByUserService = async ({
   page,
   limit,
   search,
-  jobStatus,
   jobType,
   sort,
   currentUserRole,
   userId,
 }: GetAllJobsCreatedByUser) => {
-  const skips = (page - 1) * limit;
+  const safePage = Number.isFinite(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+  const skip = (safePage - 1) * safeLimit;
 
-  const queryObject: any =
-    currentUserRole === 'admin'
-      ? {}
-      : { createdBy: new mongoose.Types.ObjectId(userId) };
+  const where: any = currentUserRole === 'admin' ? {} : { createdById: userId };
+
   if (search) {
-    queryObject.$or = [
-      { position: { $regex: search, $options: 'i' } },
-      { company: { $regex: search, $options: 'i' } },
+    where.OR = [
+      { position: { contains: search, mode: 'insensitive' } },
+      { company: { name: { contains: search, mode: 'insensitive' } } },
     ];
   }
-  if (jobStatus && jobStatus !== 'all') {
-    queryObject.jobStatus = jobStatus;
-  }
   if (jobType && jobType !== 'all') {
-    queryObject.jobType = jobType;
+    where.jobType = toPrismaJobType(jobType);
   }
-  const sortKey =
-    sortOptions[sort as keyof typeof sortOptions] || sortOptions['newest'];
 
-  const aggregationPipeline: any = [
-    {
-      $match: queryObject,
-    },
-    {
-      $sort: sortKey,
-    },
-    {
-      $skip: skips,
-    },
-    {
-      $limit: limit,
-    },
-    ...jobAggregationPipeline,
-  ];
-  const jobs = await Job.aggregate(aggregationPipeline);
-  const totalJobs = await Job.countDocuments(queryObject);
-  const totalPages = Math.ceil(totalJobs / Number(limit));
+  const orderByMap: Record<string, any> = {
+    newest: { createdAt: 'desc' },
+    oldest: { createdAt: 'asc' },
+    'a-z': { position: 'asc' },
+    'z-a': { position: 'desc' },
+  };
+  const orderBy = orderByMap[sort] || orderByMap.newest;
+
+  const [rows, totalJobs] = await Promise.all([
+    prisma.job.findMany({
+      where,
+      orderBy,
+      skip,
+      take: safeLimit,
+      include: jobInclude,
+    }),
+    prisma.job.count({ where }),
+  ]);
 
   const pagination: Pagination = {
-    totalPages,
-    currentPage: page,
+    totalPages: Math.ceil(totalJobs / safeLimit),
+    currentPage: safePage,
     totalItems: totalJobs,
   };
-  return { jobs, pagination };
+
+  return { jobs: rows.map(formatJobResponse), pagination };
 };
 
 type GetJobs = {
   page: number;
   limit: number;
-  jobType?: JobType;
+  jobType?: JobType | JobType[];
   sort?: Sort;
   minSalary?: number;
   maxSalary?: number;
   location?: string;
   search?: string;
-  experianceLevel?: ExperianceLevel;
+  experianceLevel?: ExperianceLevel | ExperianceLevel[];
 };
+
 export const GetJobsService = async ({
   page,
   limit,
@@ -136,115 +148,205 @@ export const GetJobsService = async ({
   search,
   experianceLevel,
 }: GetJobs) => {
-  const skips = (page - 1) * limit;
-  const queryObject: any = {};
+  const safePage = Number.isFinite(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+  const skip = (safePage - 1) * safeLimit;
 
-  const addConditions = [];
+  const andConditions: any[] = [];
 
   if (location) {
-    addConditions.push({
-      $or: [
-        { 'jobLocation.city': { $regex: location, $options: 'i' } },
-        { 'jobLocation.country': { $regex: location, $options: 'i' } },
-      ],
+    andConditions.push({
+      jobLocation: {
+        OR: [
+          { city: { contains: location, mode: 'insensitive' } },
+          { country: { contains: location, mode: 'insensitive' } },
+        ],
+      },
     });
   }
   if (search) {
-    addConditions.push({
-      $or: [
-        { position: { $regex: search, $options: 'i' } },
-        { company: { $regex: search, $options: 'i' } },
+    andConditions.push({
+      OR: [
+        { position: { contains: search, mode: 'insensitive' } },
+        { company: { name: { contains: search, mode: 'insensitive' } } },
       ],
     });
   }
-  if (addConditions.length > 0) {
-    queryObject.$and = addConditions;
+  if (Number.isFinite(minSalary) && (minSalary as number) > 0) {
+    andConditions.push({ salaryMin: { gte: Number(minSalary) } });
+  }
+  if (Number.isFinite(maxSalary) && (maxSalary as number) > 0) {
+    andConditions.push({ salaryMax: { lte: Number(maxSalary) } });
+  }
+  if (jobType) {
+    if (Array.isArray(jobType)) {
+      const mapped = jobType
+        .filter((t) => t && t !== 'all')
+        .map((t) => toPrismaJobType(t));
+      if (mapped.length > 0) {
+        andConditions.push({ jobType: { in: mapped } });
+      }
+    } else if (jobType !== 'all') {
+      andConditions.push({ jobType: toPrismaJobType(jobType) });
+    }
+  }
+  if (experianceLevel) {
+    if (Array.isArray(experianceLevel)) {
+      const filtered = experianceLevel.filter(Boolean);
+      if (filtered.length > 0) {
+        andConditions.push({ experianceLevel: { in: filtered } });
+      }
+    } else {
+      andConditions.push({ experianceLevel });
+    }
   }
 
-  const sortOptions = {
-    newest: { createdAt: -1 },
-    oldest: { createdAt: 1 },
-    'a-z': { position: 1 },
-    'z-a': { position: -1 },
+  const where = andConditions.length > 0 ? { AND: andConditions } : {};
+
+  const orderByMap: Record<string, any> = {
+    newest: { createdAt: 'desc' },
+    oldest: { createdAt: 'asc' },
+    'a-z': { position: 'asc' },
+    'z-a': { position: 'desc' },
   };
-  const sortKey =
-    sortOptions[sort as keyof typeof sortOptions] || sortOptions['newest'];
-  if (minSalary || maxSalary) {
-    queryObject['salary.min'] = minSalary
-      ? { $gte: Number(minSalary) }
-      : { $gte: 0 };
-    queryObject['salary.max'] = maxSalary
-      ? { $lte: Number(maxSalary) }
-      : { $lte: Number.MAX_SAFE_INTEGER };
-  }
-  if (jobType && Array.isArray(jobType)) {
-    queryObject.jobType = { $in: jobType };
-  }
-  if (experianceLevel && Array.isArray(experianceLevel)) {
-    queryObject.experianceLevel = { $in: experianceLevel };
-  }
+  const orderBy = (sort && orderByMap[sort]) || orderByMap.newest;
 
-  const aggregationPipeline: any = [
-    {
-      $match: queryObject,
-    },
-    {
-      $sort: sortKey,
-    },
-    {
-      $skip: skips,
-    },
-    { $limit: Number(limit) },
-    ...jobAggregationPipeline,
-  ];
-  const jobs = await Job.aggregate(aggregationPipeline);
-  const jobsCount = await Job.countDocuments(queryObject);
-  const totalPages = Math.ceil(jobsCount / limit);
+  const [rows, jobsCount] = await Promise.all([
+    prisma.job.findMany({
+      where,
+      orderBy,
+      skip,
+      take: safeLimit,
+      include: jobInclude,
+    }),
+    prisma.job.count({ where }),
+  ]);
 
   const pagination: Pagination = {
-    totalPages: totalPages,
-    currentPage: page,
+    totalPages: Math.ceil(jobsCount / safeLimit),
+    currentPage: safePage,
     totalItems: jobsCount,
   };
   return {
-    jobs,
+    jobs: rows.map(formatJobResponse),
     pagination,
   };
 };
 
 export const createJobService = async (data: any, userId: string) => {
-  console.log(data);
-  jobSchema.omit({ companyId: true, createdBy: true }).parse(data);
+  const parsed = jobSchema.omit({ companyId: true, createdBy: true }).parse(data);
 
-  const company = await Company.findOne({ adminID: userId });
-  const job = await Job.create({
-    ...data,
-    createdBy: userId,
-    companyId: company?._id,
+  let companyId: string | undefined = data.companyId;
+  if (companyId) {
+    validId('companyId').parse(companyId);
+  } else {
+    const company = await prisma.company.findFirst({
+      where: { adminId: userId },
+      select: { id: true },
+    });
+    companyId = company?.id;
+  }
+
+  if (!companyId) {
+    throw new BadRequestError('Company is required to create a job');
+  }
+
+  const job = await prisma.job.create({
+    data: {
+      position: parsed.position,
+      jobType: toPrismaJobType(parsed.jobType)!,
+      experianceLevel: parsed.experianceLevel,
+      salaryMin: parsed.salary?.min ?? 0,
+      salaryMax: parsed.salary?.max ?? 0,
+      openRoles: parsed.openRoles ?? 0,
+      numberOfApplicants: parsed.numberOfApplicants ?? 0,
+      applicationDeadline: parsed.applicationDeadline,
+      company: { connect: { id: companyId } },
+      createdBy: { connect: { id: userId } },
+      jobLocation: parsed.jobLocation
+        ? {
+            create: {
+              city: parsed.jobLocation.city,
+              country: parsed.jobLocation.country,
+              detailsAddress: parsed.jobLocation.detailsAddress,
+            },
+          }
+        : undefined,
+    },
+    include: jobInclude,
   });
-  return job;
+
+  return formatJobResponse(job);
 };
+
 export const updateJobService = async (updatedJob: any, jobId: string) => {
   validId('jobId').parse(jobId);
-  jobSchema.omit({ createdBy: true, companyId: true }).parse(updatedJob);
-  const job = await Job.findByIdAndUpdate(
-    jobId,
-    { $set: updatedJob },
-    { new: true }
-  );
-  if (job) {
-    await redisClient.set(`jobs:${job._id}`, JSON.stringify(job));
-  } else {
-    throw new NotFoundError(`Job with id ${jobId}`);
+  const parsed = jobSchema
+    .omit({ createdBy: true, companyId: true })
+    .partial()
+    .parse(updatedJob);
+
+  const existing = await prisma.job.findUnique({ where: { id: jobId } });
+  if (!existing) {
+    throw new NotFoundError(`Job with id ${jobId} is not found`);
   }
-  return job;
+
+  const updateData: any = {};
+  if (parsed.position !== undefined) updateData.position = parsed.position;
+  if (parsed.jobType !== undefined)
+    updateData.jobType = toPrismaJobType(parsed.jobType);
+  if (parsed.experianceLevel !== undefined)
+    updateData.experianceLevel = parsed.experianceLevel;
+  if (parsed.salary?.min !== undefined) updateData.salaryMin = parsed.salary.min;
+  if (parsed.salary?.max !== undefined) updateData.salaryMax = parsed.salary.max;
+  if (parsed.openRoles !== undefined) updateData.openRoles = parsed.openRoles;
+  if (parsed.applicationDeadline !== undefined)
+    updateData.applicationDeadline = parsed.applicationDeadline;
+  if (parsed.jobLocation) {
+    if (existing.jobLocationId) {
+      updateData.jobLocation = {
+        update: {
+          city: parsed.jobLocation.city,
+          country: parsed.jobLocation.country,
+          detailsAddress: parsed.jobLocation.detailsAddress,
+        },
+      };
+    } else {
+      updateData.jobLocation = {
+        create: {
+          city: parsed.jobLocation.city,
+          country: parsed.jobLocation.country,
+          detailsAddress: parsed.jobLocation.detailsAddress,
+        },
+      };
+    }
+  }
+
+  const job = await prisma.job.update({
+    where: { id: jobId },
+    data: updateData,
+    include: jobInclude,
+  });
+
+  const formatted = formatJobResponse(job);
+  if (redisClient.isReady) {
+    await redisClient.set(`jobs:${job.id}`, JSON.stringify(formatted));
+  }
+  return formatted;
 };
 
 export const deleteJobService = async (jobId: string) => {
   validId('jobId').parse(jobId);
-  const job = await Job.findOneAndDelete({ _id: jobId });
-  if (!job) {
+  const existing = await prisma.job.findUnique({ where: { id: jobId } });
+  if (!existing) {
     throw new NotFoundError('Job is not found');
   }
-  return job;
+  const job = await prisma.job.delete({
+    where: { id: jobId },
+    include: jobInclude,
+  });
+  if (redisClient.isReady) {
+    await redisClient.del(`jobs:${jobId}`);
+  }
+  return formatJobResponse(job);
 };

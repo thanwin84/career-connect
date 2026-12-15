@@ -1,0 +1,1914 @@
+{
+  "info": {
+    "name": "Career Connect API",
+    "description": "Complete Postman v2.1 collection for all 54 endpoints in the Career Connect backend (`server/src/routes`). Ordered for end-to-end execution with automatic ID chaining and `pm.test` assertions. Authentication uses an HttpOnly `token` cookie set by `POST /api/v1/auth/login`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5100", "type": "string" },
+    { "key": "testEmail", "value": "alex@example.com", "type": "string" },
+    { "key": "testPassword", "value": "Password123!", "type": "string" },
+    { "key": "newPassword", "value": "NewPassword123!", "type": "string" },
+    { "key": "companyName", "value": "Acme Corp", "type": "string" },
+    { "key": "customRoleName", "value": "qa_role", "type": "string" },
+    { "key": "userId", "value": "", "type": "string" },
+    { "key": "jobId", "value": "", "type": "string" },
+    { "key": "applicationId", "value": "", "type": "string" },
+    { "key": "companyId", "value": "", "type": "string" },
+    { "key": "roleId", "value": "", "type": "string" },
+    { "key": "recordId", "value": "", "type": "string" },
+    { "key": "countryId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Server reports healthy', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql('true');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Check server health status."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.collectionVariables.set('testEmail', `postman_${ts}@example.com`);",
+                  "pm.collectionVariables.set('companyName', `Acme Corp ${ts}`);",
+                  "pm.collectionVariables.set('customRoleName', `qa_role_${ts}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Response indicates success', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "firstName", "value": "Alex", "type": "text" },
+                { "key": "lastName", "value": "Morgan", "type": "text" },
+                { "key": "email", "value": "{{testEmail}}", "type": "text" },
+                { "key": "password", "value": "{{testPassword}}", "type": "text" },
+                { "key": "role", "value": "admin", "type": "text", "description": "user | recruiter | admin | moderator | guest | premium_user | premium_recruiter" },
+                { "key": "location[city]", "value": "Dhaka", "type": "text" },
+                { "key": "location[country]", "value": "Bangladesh", "type": "text" },
+                { "key": "location[detailsAddress]", "value": "123 Main St", "type": "text", "disabled": true },
+                { "key": "phoneNumber", "value": "+8801700000000", "type": "text", "disabled": true },
+                { "key": "worksAt", "value": "{{companyId}}", "type": "text", "disabled": true },
+                { "key": "avatar", "type": "file", "src": "", "disabled": true }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "description": "Register a new user. Supports multipart/form-data with optional `avatar` file upload."
+          }
+        },
+        {
+          "name": "Check Email Availability",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Registered email exists', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.exists).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/check-email",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "check-email"]
+            },
+            "description": "Checks whether a user with the given email already exists."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns formatted user with role array and sets cookie', function () {",
+                  "  const json = pm.response.json();",
+                  "  const id = json?.data?._id || json?.data?.id;",
+                  "  pm.expect(id).to.be.a('string');",
+                  "  pm.expect(json.data.role).to.be.an('array');",
+                  "  pm.expect(json.data.password).to.be.undefined;",
+                  "  pm.collectionVariables.set('userId', id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Sign in with email and password. Sets HttpOnly `token` cookie automatically used by authenticated endpoints and stores `userId`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Users",
+      "item": [
+        {
+          "name": "Get Current User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Current user matches logged-in user', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data._id).to.eql(pm.collectionVariables.get('userId'));",
+                  "  pm.expect(json.data.role).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/current-user",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "current-user"]
+            },
+            "description": "Requires auth cookie. Returns the authenticated user's profile."
+          }
+        },
+        {
+          "name": "Get User Profile by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns requested user', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data._id).to.eql(pm.collectionVariables.get('userId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/profile/:userId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "profile", ":userId"],
+              "variable": [
+                { "key": "userId", "value": "{{userId}}" }
+              ]
+            },
+            "description": "Public route. Fetches a user profile by ID."
+          }
+        },
+        {
+          "name": "Update Basic Information",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "firstName", "value": "Alex", "type": "text" },
+                { "key": "lastName", "value": "Morgan-Updated", "type": "text" },
+                { "key": "email", "value": "{{testEmail}}", "type": "text" },
+                { "key": "location[city]", "value": "Dhaka", "type": "text" },
+                { "key": "location[country]", "value": "Bangladesh", "type": "text" },
+                { "key": "phoneNumber", "value": "+8801700000000", "type": "text", "disabled": true },
+                { "key": "avatar", "type": "file", "src": "", "disabled": true }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/:userId/update-basic-information",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", ":userId", "update-basic-information"],
+              "variable": [
+                { "key": "userId", "value": "{{userId}}" }
+              ]
+            },
+            "description": "Updates user basic profile fields with optional `avatar` file upload."
+          }
+        },
+        {
+          "name": "Upload Profile Photo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "avatar", "type": "file", "src": "", "disabled": true }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/upload-profile-photo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "upload-profile-photo"]
+            },
+            "description": "Requires auth cookie. Uploads/replaces the current user's profile avatar."
+          }
+        },
+        {
+          "name": "Search Users (Autocomplete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns array of users', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/search?search=alex",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "search"],
+              "query": [
+                { "key": "search", "value": "alex" }
+              ]
+            },
+            "description": "Requires auth cookie. Autocomplete suggestions matching first name or email."
+          }
+        },
+        {
+          "name": "Get Users List",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns paginated users list', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.users).to.be.an('array');",
+                  "  pm.expect(json.data.pagination).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/get-users-list?page=1&limit=10&sort=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "get-users-list"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "sort", "value": "desc", "description": "asc | desc" },
+                { "key": "_id", "value": "{{userId}}", "disabled": true }
+              ]
+            },
+            "description": "Requires auth cookie. Paginated list of users."
+          }
+        },
+        {
+          "name": "Toggle User Access Status (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/toggle-access-status/:userId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "toggle-access-status", ":userId"],
+              "variable": [
+                { "key": "userId", "value": "{{userId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Toggles a user's `accessStatus` (block/unblock)."
+          }
+        },
+        {
+          "name": "Restore User Access Status (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 and accessStatus restored to true', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.accessStatus).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/toggle-access-status/:userId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "toggle-access-status", ":userId"],
+              "variable": [
+                { "key": "userId", "value": "{{userId}}" }
+              ]
+            },
+            "description": "Toggles `accessStatus` back to true so the test user stays active."
+          }
+        },
+        {
+          "name": "Get Admin Application Stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns user and job counts', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.users).to.be.a('number');",
+                  "  pm.expect(json.data.jobs).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/admin/app-stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "admin", "app-stats"]
+            },
+            "description": "Requires auth cookie. Returns total users and jobs counts."
+          }
+        },
+        {
+          "name": "Add Phone Number",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"+8801700000000\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/add-phone-number",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "add-phone-number"]
+            },
+            "description": "Requires auth cookie. Saves a phone number on the current user."
+          }
+        },
+        {
+          "name": "Add Education Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Education record added and ID captured', function () {",
+                  "  const records = pm.response.json()?.data?.educationRecords || [];",
+                  "  pm.expect(records.length).to.be.above(0);",
+                  "  const recId = records[records.length - 1]._id || records[records.length - 1].id;",
+                  "  pm.collectionVariables.set('recordId', recId);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school\": \"State University\",\n  \"department\": \"Computer Science\",\n  \"degree\": \"B.Sc.\",\n  \"startMonth\": \"September\",\n  \"startYear\": \"2019\",\n  \"endMonth\": \"May\",\n  \"endYear\": \"2023\",\n  \"currentlyStudying\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/:userId/add-education",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", ":userId", "add-education"],
+              "variable": [
+                { "key": "userId", "value": "{{userId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Adds an education record to the user."
+          }
+        },
+        {
+          "name": "Update Education Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school\": \"State University\",\n  \"department\": \"Software Engineering\",\n  \"degree\": \"M.Sc.\",\n  \"startMonth\": \"September\",\n  \"startYear\": \"2023\",\n  \"currentlyStudying\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/education/:recordId/update-record",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "education", ":recordId", "update-record"],
+              "variable": [
+                { "key": "recordId", "value": "{{recordId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Updates an existing education record."
+          }
+        },
+        {
+          "name": "Delete Education Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/education/:recordId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "education", ":recordId"],
+              "variable": [
+                { "key": "recordId", "value": "{{recordId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Deletes an education record by ID (endpoint uses PATCH)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Roles",
+      "item": [
+        {
+          "name": "Create Role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"{{customRoleName}}\",\n  \"permissions\": [\n    \"job:view\",\n    \"application:view\"\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles"]
+            },
+            "description": "Requires auth cookie. Creates a new role with permissions."
+          }
+        },
+        {
+          "name": "Get All Roles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Captures newly created roleId', function () {",
+                  "  const roles = pm.response.json()?.data || [];",
+                  "  pm.expect(roles).to.be.an('array');",
+                  "  const targetName = pm.collectionVariables.get('customRoleName');",
+                  "  const found = roles.find(r => r.role === targetName) || roles[0];",
+                  "  pm.expect(found).to.exist;",
+                  "  pm.collectionVariables.set('roleId', found.id || found._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles"]
+            },
+            "description": "Requires auth cookie. Returns all roles."
+          }
+        },
+        {
+          "name": "Assign Role to User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleId\": \"{{roleId}}\",\n  \"userId\": \"{{userId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles/add-role",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles", "add-role"]
+            },
+            "description": "Requires auth cookie + `role:create` permission. Assigns a role to a user."
+          }
+        },
+        {
+          "name": "Remove Role from User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleId\": \"{{roleId}}\",\n  \"userId\": \"{{userId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles"]
+            },
+            "description": "Requires auth cookie + `role:create` permission. Removes a role from a user."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Companies",
+      "item": [
+        {
+          "name": "Create Company",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Captures companyId', function () {",
+                  "  const data = pm.response.json()?.data;",
+                  "  const id = data?._id || data?.id;",
+                  "  pm.expect(id).to.be.a('string');",
+                  "  pm.collectionVariables.set('companyId', id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{companyName}}\",\n  \"description\": \"Technology company\",\n  \"location\": {\n    \"city\": \"Dhaka\",\n    \"country\": \"Bangladesh\",\n    \"detailsAddress\": \"Banani\"\n  },\n  \"adminID\": \"{{userId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/companies",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "companies"]
+            },
+            "description": "Creates a new company."
+          }
+        },
+        {
+          "name": "Get Company List",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns paginated companies', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/companies?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "companies"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Fetches paginated list of companies."
+          }
+        },
+        {
+          "name": "Get Company by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Matches created companyId', function () {",
+                  "  pm.expect(pm.response.json().data._id).to.eql(pm.collectionVariables.get('companyId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/companies/:companyId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "companies", ":companyId"],
+              "variable": [
+                { "key": "companyId", "value": "{{companyId}}" }
+              ]
+            },
+            "description": "Fetches a single company by ID."
+          }
+        },
+        {
+          "name": "Update Company",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{companyName}} Updated\",\n  \"description\": \"Updated description\",\n  \"location\": {\n    \"city\": \"Dhaka\",\n    \"country\": \"Bangladesh\"\n  },\n  \"role\": [\"{{roleId}}\"],\n  \"employees\": [\"{{userId}}\"],\n  \"adminID\": \"{{userId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/companies/:companyId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "companies", ":companyId"],
+              "variable": [
+                { "key": "companyId", "value": "{{companyId}}" }
+              ]
+            },
+            "description": "Updates an existing company by ID."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Jobs",
+      "item": [
+        {
+          "name": "Create Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Captures jobId', function () {",
+                  "  const job = pm.response.json()?.job;",
+                  "  const id = job?._id || job?.id;",
+                  "  pm.expect(id).to.be.a('string');",
+                  "  pm.collectionVariables.set('jobId', id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"position\": \"Backend Engineer\",\n  \"jobType\": \"full-time\",\n  \"jobLocation\": {\n    \"city\": \"Dhaka\",\n    \"country\": \"Bangladesh\",\n    \"detailsAddress\": \"Gulshan 2\"\n  },\n  \"salary\": {\n    \"min\": 60000,\n    \"max\": 90000\n  },\n  \"experianceLevel\": \"mid\",\n  \"openRoles\": 2,\n  \"createdBy\": \"{{userId}}\",\n  \"applicationDeadline\": \"2026-12-31T00:00:00.000Z\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/jobs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "jobs"]
+            },
+            "description": "Requires auth cookie + `job:create` permission."
+          }
+        },
+        {
+          "name": "Get All Public Jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns jobs array', function () {",
+                  "  pm.expect(pm.response.json().data.jobs).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/jobs/all-jobs?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "jobs", "all-jobs"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "jobType", "value": "full-time", "disabled": true },
+                { "key": "sort", "value": "newest", "disabled": true },
+                { "key": "location", "value": "Dhaka", "disabled": true },
+                { "key": "search", "value": "engineer", "disabled": true },
+                { "key": "minSalary", "value": "30000", "disabled": true },
+                { "key": "maxSalary", "value": "150000", "disabled": true },
+                { "key": "experianceLevel", "value": "mid", "disabled": true }
+              ]
+            },
+            "description": "Public route. Fetches paginated jobs with optional filters."
+          }
+        },
+        {
+          "name": "Get Jobs Created by Current User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns created jobs array', function () {",
+                  "  pm.expect(pm.response.json().data.jobs).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/jobs?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "jobs"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "jobStatus", "value": "all", "disabled": true },
+                { "key": "jobType", "value": "all", "disabled": true },
+                { "key": "sort", "value": "newest", "disabled": true }
+              ]
+            },
+            "description": "Requires auth cookie. Fetches jobs created by the logged-in user (or all for admin)."
+          }
+        },
+        {
+          "name": "Get Job by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns requested job', function () {",
+                  "  pm.expect(pm.response.json().data.job._id).to.eql(pm.collectionVariables.get('jobId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/jobs/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "jobs", ":id"],
+              "variable": [
+                { "key": "id", "value": "{{jobId}}" }
+              ]
+            },
+            "description": "Public route. Fetches a single job by ID."
+          }
+        },
+        {
+          "name": "Update Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Job position updated', function () {",
+                  "  pm.expect(pm.response.json().job.position).to.eql('Senior Backend Engineer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position\": \"Senior Backend Engineer\",\n  \"jobType\": \"remote\",\n  \"experianceLevel\": \"senior\",\n  \"openRoles\": 3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/jobs/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "jobs", ":id"],
+              "variable": [
+                { "key": "id", "value": "{{jobId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Updates a job by ID."
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Job Applications",
+      "item": [
+        {
+          "name": "Apply to Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Captures applicationId', function () {",
+                  "  const app = pm.response.json()?.data?.jobApplication;",
+                  "  const id = app?._id || app?.id;",
+                  "  pm.expect(id).to.be.a('string');",
+                  "  pm.collectionVariables.set('applicationId', id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobId\": \"{{jobId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications"]
+            },
+            "description": "Requires auth cookie. Submits an application for a job."
+          }
+        },
+        {
+          "name": "Get All Job Applications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns jobApplications array', function () {",
+                  "  pm.expect(pm.response.json().data.jobApplications).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "applied", "disabled": true },
+                { "key": "candidateId", "value": "{{userId}}", "disabled": true },
+                { "key": "recruiterId", "value": "", "disabled": true },
+                { "key": "sort", "value": "latest", "disabled": true }
+              ]
+            },
+            "description": "Requires auth cookie. Lists job applications with optional filters."
+          }
+        },
+        {
+          "name": "Get Applied Job IDs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Includes applied jobId', function () {",
+                  "  pm.expect(pm.response.json().data.ids).to.include(pm.collectionVariables.get('jobId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications/applied",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications", "applied"]
+            },
+            "description": "Requires auth cookie. Returns the list of job IDs the current user has applied to."
+          }
+        },
+        {
+          "name": "Get Job Application Stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns defaultStats and monthlyApplications', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.defaultStats).to.be.an('object');",
+                  "  pm.expect(data.monthlyApplications).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications/job-application-stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications", "job-application-stats"]
+            },
+            "description": "Requires auth cookie. Returns default and monthly application statistics."
+          }
+        },
+        {
+          "name": "Get My Applications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns current user applications', function () {",
+                  "  pm.expect(pm.response.json().data.jobApplications.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications/my-applications?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications", "my-applications"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "sort", "value": "latest", "disabled": true },
+                { "key": "status", "value": "applied", "disabled": true }
+              ]
+            },
+            "description": "Requires auth cookie. Returns applications submitted by the current user."
+          }
+        },
+        {
+          "name": "Get Job Application by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Matches applicationId', function () {",
+                  "  pm.expect(pm.response.json().data._id).to.eql(pm.collectionVariables.get('applicationId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications/:applicationId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications", ":applicationId"],
+              "variable": [
+                { "key": "applicationId", "value": "{{applicationId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Fetches a single job application by ID."
+          }
+        },
+        {
+          "name": "Update Job Application Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"interview\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications/:applicationId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications", ":applicationId"],
+              "variable": [
+                { "key": "applicationId", "value": "{{applicationId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Updates an application's status and notifies the candidate."
+          }
+        },
+        {
+          "name": "Bulk Update Application Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"shortListed\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications/update-status?applicationIds={{applicationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications", "update-status"],
+              "query": [
+                { "key": "applicationIds", "value": "{{applicationId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Bulk updates status for multiple application IDs."
+          }
+        },
+        {
+          "name": "Delete Job Application",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/job-applications/:applicationId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "job-applications", ":applicationId"],
+              "variable": [
+                { "key": "applicationId", "value": "{{applicationId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Deletes a job application by ID."
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Notifications",
+      "item": [
+        {
+          "name": "Get All Notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns notifications array', function () {",
+                  "  pm.expect(pm.response.json().data.notifications).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Requires auth cookie. Returns paginated notifications for the current user."
+          }
+        },
+        {
+          "name": "Get Unread Notifications Count",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns numeric unreadCount', function () {",
+                  "  pm.expect(pm.response.json().data.unreadCount).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/unread-count",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "unread-count"]
+            },
+            "description": "Requires auth cookie. Returns count of unread notifications."
+          }
+        },
+        {
+          "name": "Mark Notifications as Read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/mark-as-read",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "mark-as-read"]
+            },
+            "description": "Requires auth cookie. Marks all unread notifications for the current user as read."
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Records",
+      "item": [
+        {
+          "name": "Get Country List",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns data array', function () {",
+                  "  const countries = pm.response.json().data;",
+                  "  pm.expect(countries).to.be.an('array');",
+                  "  if (countries.length > 0) {",
+                  "    pm.collectionVariables.set('countryId', countries[0]._id || countries[0].id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/records/countries",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "records", "countries"]
+            },
+            "description": "Returns all countries."
+          }
+        },
+        {
+          "name": "Get City List by Country ID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('countryId')) {",
+                  "  pm.collectionVariables.set('countryId', '00000000-0000-0000-0000-000000000000');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 (seeded) or 404 (not found)', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/records/countries/:countryId/cities",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "records", "countries", ":countryId", "cities"],
+              "variable": [
+                { "key": "countryId", "value": "{{countryId}}" }
+              ]
+            },
+            "description": "Returns cities for a given country ID (returns 404 if countries table is not seeded)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Account Settings",
+      "item": [
+        {
+          "name": "Toggle Two-Step Authentication",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/account-setting/toggle-two-step-authentication",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "account-setting", "toggle-two-step-authentication"]
+            },
+            "description": "Requires auth cookie and a saved phoneNumber on the user."
+          }
+        },
+        {
+          "name": "Change Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"{{testPassword}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/account-setting/change-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "account-setting", "change-password"]
+            },
+            "description": "Requires auth cookie. Changes the logged-in user's password."
+          }
+        },
+        {
+          "name": "Re-enter Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{newPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/account-setting/re-enter-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "account-setting", "re-enter-password"]
+            },
+            "description": "Requires auth cookie. Verifies the user's current password."
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Email & Phone Verification",
+      "item": [
+        {
+          "name": "Verify Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200 (valid token) or 404 (invalid/expired token)', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"invalid-or-real-token\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/verifications/verify-email",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "verifications", "verify-email"]
+            },
+            "description": "Verifies a user's email address using the token saved on registration."
+          }
+        },
+        {
+          "name": "Send Verification Code (Requires Twilio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"+8801700000000\",\n  \"channel\": \"sms\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/verification/send-verification-code",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "verification", "send-verification-code"]
+            },
+            "description": "Requires auth cookie and configured Twilio credentials (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_ID`)."
+          }
+        },
+        {
+          "name": "Verify Code (Requires Twilio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"+8801700000000\",\n  \"code\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/verification/verify-code",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "verification", "verify-code"]
+            },
+            "description": "Requires auth cookie and configured Twilio credentials."
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Cleanup & Logout",
+      "item": [
+        {
+          "name": "Delete Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/jobs/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "jobs", ":id"],
+              "variable": [
+                { "key": "id", "value": "{{jobId}}" }
+              ]
+            },
+            "description": "Requires auth cookie. Deletes the test job."
+          }
+        },
+        {
+          "name": "Delete Company",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/companies/:companyId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "companies", ":companyId"],
+              "variable": [
+                { "key": "companyId", "value": "{{companyId}}" }
+              ]
+            },
+            "description": "Deletes the test company."
+          }
+        },
+        {
+          "name": "Delete Account (Account Setting Route)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/account-setting/delete-account",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "account-setting", "delete-account"]
+            },
+            "description": "Requires auth cookie. Marks account deleted and schedules cleanup."
+          }
+        },
+        {
+          "name": "Delete Account (Verification Route)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/verification/delete-account",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "verification", "delete-account"]
+            },
+            "description": "Requires auth cookie. Alternate delete-account route under `/api/v1/verification`."
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "description": "Clears the `token` authentication cookie."
+          }
+        }
+      ]
+    }
+  ]
+}

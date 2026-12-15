@@ -51,8 +51,9 @@ export const deleteCompany = asyncHandler(
 );
 export const getCompanyList = asyncHandler(
   async (req: Request, res: Response) => {
-    const { page, limit } = req.query;
-    const data = await getCompanyListService(Number(page), Number(limit));
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+    const data = await getCompanyListService(page, limit);
     res
       .status(200)
       .json(

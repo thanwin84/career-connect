@@ -1,19 +1,53 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import mongoose from 'mongoose';
 import { BadRequestError, NotFoundError } from '../errors/customErrors';
-import { JobApplication } from '../models/jobApplication.model';
+import { prisma } from '../db/prisma';
 import { JobStatus, Pagination } from '../types';
 import { JOB_STATUS, NotificationTypes } from '../constants';
-import { formatMonth } from '../utils/format';
-import { Job } from '../models/job.model';
+import { formatJobApplicationResponse, formatMonth } from '../utils/format';
 import { io, onlineUsers } from '..';
-import { Notification } from '../models/notification.model';
-import {
-  jobApplicationSchema,
-  JobApplicationType,
-} from '../schemas/jobApplicationSchema';
-import { jobApplicationPipeline } from '../db/aggregationPipelines';
+import { jobApplicationSchema } from '../schemas/jobApplicationSchema';
 import { validId } from '../utils';
+
+const applicationInclude = {
+  candidate: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      avatarUrl: true,
+      avatarPublicId: true,
+    },
+  },
+  job: {
+    include: {
+      jobLocation: true,
+      company: { include: { location: true } },
+      createdBy: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          avatarUrl: true,
+          avatarPublicId: true,
+        },
+      },
+    },
+  },
+  statusHistory: {
+    orderBy: { createdAt: 'asc' as const },
+    include: {
+      updatedBy: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+        },
+      },
+    },
+  },
+};
 
 export const getAllJobApplicationsService = async ({
   page,
@@ -26,79 +60,65 @@ export const getAllJobApplicationsService = async ({
 }: {
   page: number;
   limit: number;
-  candidateId: string;
-  status: string;
-  recruiterId: string;
-  sort: string;
-  candidateName: string;
+  candidateId?: string;
+  status?: string;
+  recruiterId?: string;
+  sort?: string;
+  candidateName?: string;
 }) => {
-  const skips = (Number(page) - 1) * Number(limit);
-  const queryObject: any = {};
-  const sortOptions = {
-    latest: { createdAt: -1 },
-    old: { createdAt: 1 },
-  } as const;
-  if (status && status !== 'all') queryObject.status = status;
-  if (candidateId)
-    queryObject.candidateId = new mongoose.Types.ObjectId(
-      candidateId as string
-    );
-  if (recruiterId)
-    queryObject.recruiterId = new mongoose.Types.ObjectId(
-      recruiterId as string
-    );
+  const safePage = Number.isFinite(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+  const skip = (safePage - 1) * safeLimit;
 
-  const aggregationPipeline = [
-    {
-      $match: queryObject,
-    },
-    {
-      $sort:
-        sortOptions[sort as keyof typeof sortOptions] || sortOptions['latest'],
-    },
-    {
-      $skip: Number(skips),
-    },
-
-    {
-      $limit: Number(limit),
-    },
-    ...jobApplicationPipeline,
-  ];
+  const where: any = {};
+  if (status && status !== 'all') where.status = status;
+  if (candidateId) {
+    validId('candidateId').parse(candidateId);
+    where.candidateId = candidateId;
+  }
+  if (recruiterId) {
+    validId('recruiterId').parse(recruiterId);
+    where.job = { createdById: recruiterId };
+  }
   if (candidateName) {
-    aggregationPipeline.push({
-      $match: {
-        'candidate.firstName': { $regex: candidateName, $options: 'i' },
-      },
-    });
+    where.candidate = {
+      firstName: { contains: candidateName, mode: 'insensitive' },
+    };
   }
-  const jobApplications = await JobApplication.aggregate(aggregationPipeline);
 
-  let total = await JobApplication.countDocuments(queryObject);
-  if (candidateName && jobApplications.length > 0) {
-    total = 1;
-  }
-  if (candidateName && jobApplications.length === 0) {
-    total = 1;
-  }
-  const pages = Math.ceil(total / Number(limit));
+  const orderBy =
+    sort === 'old' ? { createdAt: 'asc' as const } : { createdAt: 'desc' as const };
+
+  const [rows, total] = await Promise.all([
+    prisma.jobApplication.findMany({
+      where,
+      orderBy,
+      skip,
+      take: safeLimit,
+      include: applicationInclude,
+    }),
+    prisma.jobApplication.count({ where }),
+  ]);
+
   const pagination: Pagination = {
-    totalPages: pages,
-    currentPage: Number(page),
+    totalPages: Math.ceil(total / safeLimit),
+    currentPage: safePage,
     totalItems: total,
   };
   return {
-    jobApplications,
+    jobApplications: rows.map(formatJobApplicationResponse),
     pagination,
   };
 };
+
 type GetMyApplication = {
   page: number;
   limit: number;
   userId: string;
-  status: JobStatus;
-  sort: string;
+  status?: JobStatus;
+  sort?: string;
 };
+
 export const getMyApplicationsService = async ({
   page,
   limit,
@@ -106,125 +126,92 @@ export const getMyApplicationsService = async ({
   status,
   sort,
 }: GetMyApplication) => {
-  const skips = (page - 1) * limit;
-  const queryObject: any = {
-    candidateId: new mongoose.Types.ObjectId(userId),
-  };
-  if (status && status !== 'all') queryObject.status = status;
-  const sortOptions = {
-    latest: { createdAt: -1 },
-    old: { createdAt: 1 },
-  } as const;
-  const jobApplications = await JobApplication.aggregate([
-    {
-      $match: queryObject,
-    },
-    {
-      $sort:
-        sortOptions[sort as keyof typeof sortOptions] || sortOptions['latest'],
-    },
-    {
-      $skip: skips,
-    },
-    {
-      $limit: limit,
-    },
-    ...jobApplicationPipeline,
+  const safePage = Number.isFinite(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+  const skip = (safePage - 1) * safeLimit;
+
+  const where: any = { candidateId: userId };
+  if (status && status !== 'all') where.status = status;
+
+  const orderBy =
+    sort === 'old' ? { createdAt: 'asc' as const } : { createdAt: 'desc' as const };
+
+  const [rows, total] = await Promise.all([
+    prisma.jobApplication.findMany({
+      where,
+      orderBy,
+      skip,
+      take: safeLimit,
+      include: applicationInclude,
+    }),
+    prisma.jobApplication.count({ where }),
   ]);
 
-  const total = await JobApplication.countDocuments(queryObject);
-  const pages = Math.ceil(total / Number(limit));
   const pagination: Pagination = {
-    totalPages: pages,
+    totalPages: Math.ceil(total / safeLimit),
     totalItems: total,
-    currentPage: page,
+    currentPage: safePage,
   };
   return {
-    jobApplications,
+    jobApplications: rows.map(formatJobApplicationResponse),
     pagination,
   };
 };
 
 export const jobApplicationStatsService = async (userId: string) => {
-  const stats = await JobApplication.aggregate([
-    {
-      $match: {
-        candidateId: new mongoose.Types.ObjectId(userId),
-      },
-    },
-    {
-      $group: {
-        _id: '$status',
-        count: {
-          $sum: 1,
-        },
-      },
-    },
-  ]);
+  const applications = await prisma.jobApplication.findMany({
+    where: { candidateId: userId },
+    select: { status: true, createdAt: true },
+  });
 
-  const statsObject = stats.reduce((prev, acc) => {
-    prev[acc._id] = acc.count;
-    return prev;
-  }, {});
+  const statsObject: Record<string, number> = {};
+  const monthlyMap = new Map<string, { year: number; month: number; count: number }>();
+
+  for (const app of applications) {
+    statsObject[app.status] = (statsObject[app.status] || 0) + 1;
+    const year = app.createdAt.getUTCFullYear();
+    const month = app.createdAt.getUTCMonth();
+    const key = `${year}-${month}`;
+    const existing = monthlyMap.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      monthlyMap.set(key, { year, month, count: 1 });
+    }
+  }
 
   const defaultStats = {
-    [JOB_STATUS.APPLIED]: statsObject?.applied || 0,
-    [JOB_STATUS.SHORTLISTED]: statsObject?.shortListed || 0,
-    [JOB_STATUS.INTERVIEW]: statsObject?.interview || 0,
-    [JOB_STATUS.DECLINED]: statsObject?.declined || 0,
-    [JOB_STATUS.HIRED]: statsObject?.hired || 0,
+    [JOB_STATUS.APPLIED]: statsObject.applied || 0,
+    [JOB_STATUS.SHORTLISTED]: statsObject.shortListed || 0,
+    [JOB_STATUS.INTERVIEW]: statsObject.interview || 0,
+    [JOB_STATUS.DECLINED]: statsObject.declined || 0,
+    [JOB_STATUS.HIRED]: statsObject.hired || 0,
   };
-  let monthlyApplications = await JobApplication.aggregate([
-    {
-      $match: {
-        candidateId: new mongoose.Types.ObjectId(userId),
-      },
-    },
-    {
-      $addFields: {
-        createdAt: { $toDate: '$createdAt' },
-      },
-    },
-    {
-      $group: {
-        _id: {
-          year: { $year: '$createdAt' },
-          month: { $month: '$createdAt' },
-        },
-        count: { $sum: 1 },
-      },
-    },
-    {
-      $sort: { year: -1, month: -1 },
-    },
-    {
-      $limit: 12,
-    },
-  ]);
-  monthlyApplications = monthlyApplications.map((item) => ({
-    date: `${formatMonth(item._id.month - 1)} ${item._id.year}`,
-    count: item.count,
-  }));
+
+  const monthlyApplications = Array.from(monthlyMap.values())
+    .sort((a, b) => (b.year !== a.year ? b.year - a.year : b.month - a.month))
+    .slice(0, 12)
+    .map((item) => ({
+      date: `${formatMonth(item.month)} ${item.year}`,
+      count: item.count,
+    }));
+
   return { defaultStats, monthlyApplications };
 };
 
 export const getJobApplicationService = async (applicationId: string) => {
   validId('applicationId').parse(applicationId);
 
-  const jobApplications = await JobApplication.aggregate([
-    {
-      $match: {
-        _id: new mongoose.Types.ObjectId(applicationId),
-      },
-    },
-    ...jobApplicationPipeline,
-  ]);
-  if (jobApplications.length === 0) {
-    throw new BadRequestError(
+  const application = await prisma.jobApplication.findUnique({
+    where: { id: applicationId },
+    include: applicationInclude,
+  });
+  if (!application) {
+    throw new NotFoundError(
       `Job application with id ${applicationId} is not found`
     );
   }
-  return jobApplications[0];
+  return formatJobApplicationResponse(application);
 };
 
 type CreateJobApplicationService = {
@@ -239,60 +226,67 @@ export const createJobApplicationService = async ({
   id,
 }: CreateJobApplicationService) => {
   jobApplicationSchema.pick({ jobId: true }).parse({ jobId });
-  const jobApplication: JobApplicationType = {
-    candidateId: userId,
-    status: 'applied',
-    jobId: jobId,
-    statusHistory: [
-      {
-        status: 'applied',
-        updatedBy: userId,
-      },
-    ],
-  };
   if (id) {
-    jobApplication._id = id;
+    validId('id').parse(id);
   }
-  const session = await mongoose.startSession();
-  session.startTransaction();
-  try {
-    const existingApplication = await JobApplication.findOne({ jobId }).session(
-      session
-    );
+
+  return await prisma.$transaction(async (tx) => {
+    const existingApplication = await tx.jobApplication.findUnique({
+      where: {
+        candidateId_jobId: {
+          candidateId: userId,
+          jobId,
+        },
+      },
+    });
     if (existingApplication) {
       throw new BadRequestError(`You've already applied to this job`);
     }
 
-    const newApplication = await JobApplication.create([jobApplication], {
-      session,
-    });
-    const job = await Job.findById(jobId).session(session);
+    const job = await tx.job.findUnique({ where: { id: jobId } });
     if (!job) {
       throw new NotFoundError(`Job with id ${jobId} not found`);
     }
-    job.numberOfApplicants = job.numberOfApplicants + 1;
-    await job.save({ session });
-    // send notification to recruiter
-    const recruiterSocketId = onlineUsers.get(job.createdBy.toString());
-    const notificationItem = await Notification.create({
-      userId: job.createdBy,
-      type: NotificationTypes.JOB_APPLY,
+
+    const newApplication = await tx.jobApplication.create({
       data: {
-        jobTitle: job.position,
-        userId: userId,
+        ...(id ? { id } : {}),
+        candidateId: userId,
+        jobId,
+        status: 'applied',
+        statusHistory: {
+          create: {
+            status: 'applied',
+            updatedById: userId,
+          },
+        },
+      },
+      include: applicationInclude,
+    });
+
+    await tx.job.update({
+      where: { id: jobId },
+      data: { numberOfApplicants: { increment: 1 } },
+    });
+
+    const notificationItem = await tx.notification.create({
+      data: {
+        userId: job.createdById,
+        type: NotificationTypes.JOB_APPLY,
+        data: {
+          jobTitle: job.position,
+          userId,
+        },
       },
     });
+
+    const recruiterSocketId = onlineUsers.get(job.createdById);
     if (recruiterSocketId) {
       io.to(recruiterSocketId).emit('new_notification', notificationItem);
     }
-    await session.commitTransaction();
-    session.endSession();
-    return newApplication;
-  } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
-    throw error;
-  }
+
+    return formatJobApplicationResponse(newApplication);
+  });
 };
 
 type UpdateJobApplicationStatus = {
@@ -306,22 +300,37 @@ export const updateJobApplicationStatusService = async ({
   userId,
   status,
 }: UpdateJobApplicationStatus) => {
+  validId('applicationId').parse(applicationId);
   jobApplicationSchema.pick({ status: true }).parse({ status });
-  const application = await JobApplication.findById(applicationId);
+
+  const application = await prisma.jobApplication.findUnique({
+    where: { id: applicationId },
+    include: {
+      job: {
+        include: { company: true },
+      },
+    },
+  });
   if (!application) {
     throw new NotFoundError(
       `Application with id ${applicationId} does not exists`
     );
   }
-  //TTODO: only recruiter can modify the application
 
-  application.status = status;
-  application.statusHistory.push({
-    status: status,
-    updatedBy: userId,
-    updatedAt: new Date(),
+  await prisma.jobApplication.update({
+    where: { id: applicationId },
+    data: {
+      status,
+      statusHistory: {
+        create: {
+          status,
+          updatedById: userId,
+        },
+      },
+    },
   });
-  await application.save();
+
+  return application;
 };
 
 export const updateManyJobApplicationStatusService = async (
@@ -330,47 +339,61 @@ export const updateManyJobApplicationStatusService = async (
   userId: string
 ) => {
   jobApplicationSchema.pick({ status: true }).parse({ status });
-  const queryObject: any = {};
-  if (applicationIds && Array.isArray(applicationIds)) {
-    queryObject._id = { $in: applicationIds };
+  const ids = applicationIds.filter(Boolean);
+  ids.forEach((id) => validId('applicationId').parse(id));
+
+  if (ids.length === 0) {
+    return { modifiedCount: 0 };
   }
-  const { modifiedCount } = await JobApplication.updateMany(
-    queryObject,
-    {
-      $set: { status: status },
-      $push: {
-        statusHistory: {
-          status: status,
-          updatedBy: userId,
-        },
-      },
-    },
-    { runValidators: true }
-  );
-  return { modifiedCount };
+
+  const result = await prisma.$transaction(async (tx) => {
+    const updated = await tx.jobApplication.updateMany({
+      where: { id: { in: ids } },
+      data: { status },
+    });
+
+    const existingApps = await tx.jobApplication.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    });
+
+    if (existingApps.length > 0) {
+      await tx.jobStatusHistory.createMany({
+        data: existingApps.map((a) => ({
+          applicationId: a.id,
+          status,
+          updatedById: userId,
+        })),
+      });
+    }
+
+    return updated.count;
+  });
+
+  return { modifiedCount: result };
 };
 
 export const deleteJobApplicationService = async (
   applicationId: string,
-  userId: string,
-  userRole: string
+  _userId: string,
+  _userRole: string
 ) => {
-  const jobApplication = await JobApplication.findById(applicationId);
+  validId('applicationId').parse(applicationId);
+  const jobApplication = await prisma.jobApplication.findUnique({
+    where: { id: applicationId },
+  });
   if (!jobApplication) {
     throw new NotFoundError(
       `Job application with id ${applicationId} is not found`
     );
   }
-  // TODO
-  // if (userRole === 'admin' || jobApplication.recruiterId === userId) {
-  //   await JobApplication.deleteOne({ _id: applicationId });
-  // } else {
-  //   throw new UnauthorizedError('you are not allowed to perform to delete');
-  // }
+  await prisma.jobApplication.delete({ where: { id: applicationId } });
 };
 
 export const getAppliedJobIdsService = async (userId: string) => {
-  const result = await JobApplication.find({ candidateId: userId });
-  const ids = result?.map((item) => item.jobId);
-  return ids;
+  const result = await prisma.jobApplication.findMany({
+    where: { candidateId: userId },
+    select: { jobId: true },
+  });
+  return result.map((item) => item.jobId);
 };

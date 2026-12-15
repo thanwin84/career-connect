@@ -16,11 +16,15 @@ const uploadOnCloudinary = async (localFilePath: string) => {
       resource_type: 'auto',
     });
     // file has been uploaded successfully
-    fs.unlinkSync(localFilePath);
+    if (fs.existsSync(localFilePath)) {
+      fs.unlinkSync(localFilePath);
+    }
     return response;
   } catch {
     // remove the locally saved temporary file as the upload operation has failed
-    fs.unlinkSync(localFilePath);
+    if (fs.existsSync(localFilePath)) {
+      fs.unlinkSync(localFilePath);
+    }
     return null;
   }
 };

@@ -1,9 +1,27 @@
 import * as dotenv from 'dotenv';
 import path from 'path';
 
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 dotenv.config();
 dotenv.config({ path: path.resolve(process.cwd(), 'src/.env') });
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
+
+const rawRedisHost = (process.env.REDIS_HOST || '').trim();
+let parsedRedisHost = rawRedisHost;
+let parsedRedisPort = process.env.REDIS_PORT;
+
+if (rawRedisHost && !rawRedisHost.includes('://')) {
+  const lastColon = rawRedisHost.lastIndexOf(':');
+  if (lastColon > 0) {
+    const possiblePort = rawRedisHost.slice(lastColon + 1);
+    if (/^\d+$/.test(possiblePort)) {
+      parsedRedisHost = rawRedisHost.slice(0, lastColon);
+      if (!parsedRedisPort) {
+        parsedRedisPort = possiblePort;
+      }
+    }
+  }
+}
 
 export const appConfig = {
   NODE_ENV: process.env.NODE_ENV,
@@ -21,8 +39,8 @@ export const appConfig = {
   FRONT_END_BASE_URL: process.env.FRONT_END_BASE_URL,
   REDIS_USERNAME: process.env.REDIS_USERNAME,
   REDIS_PASSWORD: process.env.REDIS_PASSWORD,
-  REDIS_HOST: process.env.REDIS_HOST,
-  REDIS_PORT: process.env.REDIS_PORT,
+  REDIS_HOST: parsedRedisHost,
+  REDIS_PORT: parsedRedisPort,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   MAILTRAP_AUTH_USER: process.env.MAILTRAP_AUTH_USER,
   MAILTRAP_PASSWORD: process.env.MAILTRAP_PASSWORD,

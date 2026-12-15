@@ -1,60 +1,159 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { DuplicateResourceError, NotFoundError } from '../errors/customErrors';
-import { Company } from '../models/company.model';
+import { prisma } from '../db/prisma';
 import { companySchema } from '../schemas/company.schema';
 import { Pagination } from '../types';
 import { validId } from '../utils';
+import { formatCompanyResponse } from '../utils/format';
+
+const companyInclude = {
+  location: true,
+  roles: { include: { role: true } },
+  employees: { select: { id: true } },
+};
 
 export const createCompanyService = async (data: any) => {
-  companySchema.omit({ role: true, employees: true }).parse(data);
-  const companyExists = await Company.findOne({ name: data.name });
+  const parsed = companySchema
+    .omit({ role: true, employees: true })
+    .parse(data);
+
+  const companyExists = await prisma.company.findUnique({
+    where: { name: parsed.name },
+  });
   if (companyExists) {
     throw new DuplicateResourceError('Company is already registered');
   }
-  return await Company.create(data);
+
+  const company = await prisma.company.create({
+    data: {
+      name: parsed.name,
+      description: parsed.description,
+      admin: { connect: { id: parsed.adminID } },
+      location: parsed.location
+        ? {
+            create: {
+              city: parsed.location.city,
+              country: parsed.location.country,
+              detailsAddress: parsed.location.detailsAddress,
+            },
+          }
+        : undefined,
+    },
+    include: companyInclude,
+  });
+
+  return formatCompanyResponse(company);
 };
 
 export const updateCompanyService = async (data: any, companyId: string) => {
-  companySchema.parse(data);
+  const parsed = companySchema.partial().parse(data);
   validId('companyId').parse(companyId);
-  const updatedCompany = await Company.findByIdAndUpdate(
-    companyId,
-    { $set: data },
-    { new: true }
-  );
-  if (!updatedCompany) {
+
+  const existing = await prisma.company.findUnique({
+    where: { id: companyId },
+    include: { location: true },
+  });
+  if (!existing) {
     throw new NotFoundError('Company is not found');
   }
-  return updatedCompany;
+
+  const updateData: any = {};
+  if (parsed.name !== undefined) updateData.name = parsed.name;
+  if (parsed.description !== undefined)
+    updateData.description = parsed.description;
+  if (parsed.adminID !== undefined) {
+    updateData.admin = { connect: { id: parsed.adminID } };
+  }
+  if (parsed.location) {
+    if (existing.locationId) {
+      updateData.location = {
+        update: {
+          city: parsed.location.city,
+          country: parsed.location.country,
+          detailsAddress: parsed.location.detailsAddress,
+        },
+      };
+    } else {
+      updateData.location = {
+        create: {
+          city: parsed.location.city,
+          country: parsed.location.country,
+          detailsAddress: parsed.location.detailsAddress,
+        },
+      };
+    }
+  }
+  if (Array.isArray(parsed.role)) {
+    updateData.roles = {
+      deleteMany: {},
+      create: parsed.role.map((roleId) => ({ roleId })),
+    };
+  }
+  if (Array.isArray(parsed.employees)) {
+    updateData.employees = {
+      set: parsed.employees.map((id) => ({ id })),
+    };
+  }
+
+  const updatedCompany = await prisma.company.update({
+    where: { id: companyId },
+    data: updateData,
+    include: companyInclude,
+  });
+
+  return formatCompanyResponse(updatedCompany);
 };
+
 export const deleteCompanyService = async (companyId: string) => {
   validId('companyId').parse(companyId);
-  const deletedCompany = await Company.findByIdAndDelete(companyId);
-  if (!deletedCompany) {
+  const existing = await prisma.company.findUnique({
+    where: { id: companyId },
+  });
+  if (!existing) {
     throw new NotFoundError('Company is not found');
   }
-  return deletedCompany;
+  const deletedCompany = await prisma.company.delete({
+    where: { id: companyId },
+    include: companyInclude,
+  });
+  return formatCompanyResponse(deletedCompany);
 };
+
 export const getCompanyListService = async (
   page: number = 1,
   limit: number = 10
 ) => {
-  const skip = (page - 1) * limit;
-  const companies = await Company.find().skip(skip).limit(limit).lean();
-  const total = await Company.countDocuments();
+  const safePage = Number.isFinite(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+  const skip = (safePage - 1) * safeLimit;
+
+  const [companies, total] = await Promise.all([
+    prisma.company.findMany({
+      skip,
+      take: safeLimit,
+      orderBy: { createdAt: 'desc' },
+      include: companyInclude,
+    }),
+    prisma.company.count(),
+  ]);
+
   const pagination: Pagination = {
-    currentPage: page,
-    totalPages: Math.ceil(total / limit),
+    currentPage: safePage,
+    totalPages: Math.ceil(total / safeLimit),
     totalItems: total,
   };
 
-  return { data: companies, pagination };
+  return { data: companies.map(formatCompanyResponse), pagination };
 };
+
 export const getCompanyService = async (companyId: string) => {
   validId('companyId').parse(companyId);
-  const company = await Company.findById(companyId);
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    include: companyInclude,
+  });
   if (!company) {
     throw new NotFoundError('Company is not found');
   }
-  return company;
+  return formatCompanyResponse(company);
 };

@@ -3,11 +3,12 @@ import {
   BadRequestError,
   UnauthenticatedError,
 } from '../errors/customErrors';
-import { UserDocument, User } from '../models/user.model';
+import { prisma } from '../db/prisma';
 import { changePasswordSchema, userSchema } from '../schemas/userSchema';
 import { scheduleDeleteAccountJob } from '../tasks/account-deletion/deleteAccountQueue';
 import { validId } from '../utils';
 import { logger } from '../utils/logger';
+import { comparePassword, hashPassword } from '../utils/password';
 
 export const changePasswordService = async ({
   userId,
@@ -19,16 +20,19 @@ export const changePasswordService = async ({
   newPassword: string;
 }) => {
   changePasswordSchema.parse({ oldPassword, newPassword });
-  const user: UserDocument | null = await User.findById(userId);
+  const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
     throw new NotFoundError(`User with id ${userId} not found`);
   }
-  const isPasswordValid = await user.isPasswordCorrect(oldPassword);
+  const isPasswordValid = await comparePassword(oldPassword, user.password);
   if (!isPasswordValid) {
     throw new BadRequestError('Your current password is incorrect');
   }
-  user.password = newPassword;
-  await user.save();
+  const hashedPassword = await hashPassword(newPassword);
+  await prisma.user.update({
+    where: { id: userId },
+    data: { password: hashedPassword },
+  });
 };
 
 export const reEnterPasswordService = async (
@@ -37,19 +41,18 @@ export const reEnterPasswordService = async (
 ) => {
   validId('userId').parse(userId);
   userSchema.pick({ password: true }).parse({ password });
-  const user: UserDocument | null = await User.findById(userId);
+  const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
     throw new NotFoundError(`User with id ${userId} not found`);
   }
-  const isPasswordCorrect = await user.isPasswordCorrect(password);
+  const isPasswordCorrect = await comparePassword(password, user.password);
   if (!isPasswordCorrect) {
     throw new UnauthenticatedError('invalid credentials');
   }
 };
 
 export const toggleTwoStepAuthenticationService = async (userId: string) => {
-  console.log('doing');
-  const user = await User.findById(userId);
+  const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
     throw new NotFoundError(`user with id ${userId} not found`);
   }
@@ -58,18 +61,21 @@ export const toggleTwoStepAuthenticationService = async (userId: string) => {
       'Please provide your phone number to enable this'
     );
   }
-  user.twoStepAuthentication = !user.twoStepAuthentication;
-  await user.save();
-};
-export const deleteAccountService = async (userId: string) => {
-  // delete the account
-  const user = await User.findByIdAndUpdate(userId, {
-    $set: { isDeleted: new Date() },
+  await prisma.user.update({
+    where: { id: userId },
+    data: { twoStepAuthentication: !user.twoStepAuthentication },
   });
+};
 
-  if (!user) {
+export const deleteAccountService = async (userId: string) => {
+  const existingUser = await prisma.user.findUnique({ where: { id: userId } });
+  if (!existingUser) {
     throw new NotFoundError(`User with id ${userId} could not be found`);
   }
+  await prisma.user.update({
+    where: { id: userId },
+    data: { isDeleted: new Date() },
+  });
   scheduleDeleteAccountJob(userId);
-  logger.info(`user with ${user.email} has deleted account`);
+  logger.info(`user with ${existingUser.email} has deleted account`);
 };
