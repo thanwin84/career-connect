@@ -9,24 +9,25 @@ type Props = {
   monthName: string;
   yearName: string;
 };
+
 export default function DateSelector({ title, monthName, yearName }: Props) {
   const { register, formState } = useFormContext();
   const { errors } = formState;
   const years = useMemo(() => generateYears(1980), []);
 
   return (
-    <div className=''>
-      <p className='mb-2 dark:text-slate-200'>{title}</p>
-      <div className='flex gap-2'>
+    <div>
+      <p className='mb-1.5 text-[13px] font-medium text-ink/85'>{title}</p>
+      <div className='grid grid-cols-2 gap-3'>
         <Select
           {...register(monthName)}
           errorMessage={errors?.[monthName]?.message as string}
           options={['Select Month', ...months]}
-          className='w-1/2'
+          className='w-full'
         />
         <Select
           options={['Select Year', ...years]}
-          className='w-1/2'
+          className='w-full'
           {...register(yearName)}
           errorMessage={errors?.[yearName]?.message as string}
         />

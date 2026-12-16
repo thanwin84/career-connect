@@ -25,9 +25,17 @@ const formSchema = userFormSchema.pick({
 });
 type FormType = z.infer<typeof formSchema>;
 
-export default function EditProfile({ className }: { className?: string }) {
+type Props = {
+  className?: string;
+  isModal?: boolean;
+};
+
+export default function EditProfile({
+  className = '',
+  isModal = false,
+}: Props) {
   const userStore = useUserStore();
-  const user = userStore.currentSelectedUser;
+  const user = userStore.currentSelectedUser || userStore.user;
   const { toggleEditUserModal } = useProfileStore();
   const { isPending, updateUser } = useUpdateUser();
   const { fileUrl, handleFileChange, file } = useFilePreview(user?.avatar?.url);
@@ -42,6 +50,7 @@ export default function EditProfile({ className }: { className?: string }) {
     },
     resolver: zodResolver(formSchema),
   });
+
   if (!user) {
     return <LoadingPage />;
   }
@@ -74,18 +83,28 @@ export default function EditProfile({ className }: { className?: string }) {
       },
       fileUrl as string
     );
-    toggleEditUserModal();
+
+    if (isModal) {
+      toggleEditUserModal();
+    }
   }
 
   return (
-    <section className={`w-full ${className} `}>
-      <div className='bg-white p-8 dark:bg-stone-800  rounded-md shadow-md'>
-        <h2
-          id='formTitle'
-          className='mb-4 text-2xl font-semibold dark:text-slate-200'
-        >
-          Profile
-        </h2>
+    <section
+      className={`w-full ${isModal ? '' : 'max-w-3xl mx-auto'} ${className}`}
+    >
+      <div className='rounded-2xl border border-border bg-surface shadow-sm p-6 sm:p-7'>
+        <div className='pb-4 mb-6 border-b border-border'>
+          <h2
+            id='formTitle'
+            className='text-lg sm:text-xl font-semibold tracking-tight text-ink'
+          >
+            Edit Profile
+          </h2>
+          <p className='text-xs text-muted mt-0.5'>
+            Keep your personal information, photo, and location up to date.
+          </p>
+        </div>
 
         <FormProvider {...methods}>
           <form
@@ -98,20 +117,36 @@ export default function EditProfile({ className }: { className?: string }) {
               imgPreviewUrl={fileUrl || ''}
               onFileChange={handleFileChange}
             />
-            <div className='mt-4 w-full grid gap-4 lg:grid-cols-2'>
+
+            <div className='mt-5 w-full grid gap-4 sm:grid-cols-2'>
               <FormInput label='First Name' name='firstName' />
               <FormInput label='Last Name' name='lastName' />
-              <FormInput name='email' type='email' label='Email' />
+              <FormInput name='email' type='email' label='Email Address' />
+              <FormInput label='Phone Number' name='phoneNumber' />
               <FormInput label='City' name='location.city' />
               <FormInput label='Country' name='location.country' />
-              <FormInput label='Phone Number' name='phoneNumber' />
             </div>
-            <div className='flex justify-end mt-4'>
+
+            <div className='flex items-center justify-end gap-2.5 mt-6 pt-4 border-t border-border'>
+              {isModal && (
+                <Button
+                  type='button'
+                  category='outlined'
+                  onClick={toggleEditUserModal}
+                  classname='!rounded-xl text-sm font-medium'
+                >
+                  Cancel
+                </Button>
+              )}
               {isPending ? (
-                <LoadingButton buttonText='Updating changes..' />
+                <LoadingButton buttonText='Saving changes...' />
               ) : (
-                <Button category='success' classname='w-full text-nowrap'>
-                  Update User
+                <Button
+                  type='submit'
+                  category='primary'
+                  classname='!rounded-xl text-sm font-medium text-nowrap'
+                >
+                  Save Changes
                 </Button>
               )}
             </div>

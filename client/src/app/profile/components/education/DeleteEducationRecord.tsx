@@ -4,6 +4,7 @@ import { useProfileStore } from '@/lib/store/ProfileStore';
 import { useUserStore } from '@/lib/store/userStore';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { FiTrash2 } from 'react-icons/fi';
 
 type Props = {
   closeModal: () => void;
@@ -12,7 +13,7 @@ type Props = {
 
 export default function DeleteEducationRecord({
   closeModal,
-  className,
+  className = '',
 }: Props) {
   const { isPending, deleteEducationRecord, isSuccess } =
     useDeleteEducationRecord();
@@ -35,16 +36,18 @@ export default function DeleteEducationRecord({
 
   return (
     <form
-      className={`${className}`}
+      className={className}
       onSubmit={handleSubmit(deleteEducationRecord)}
     >
       <Button
         category='lightDanger'
         type='submit'
         loading={isPending}
-        classname={`mb-4 text-sm mx-auto px-6 w-full `}
+        loadingText='Deleting...'
+        classname='!rounded-xl text-sm font-medium w-full inline-flex items-center justify-center gap-2'
       >
-        Delete
+        <FiTrash2 className='w-4 h-4' />
+        Delete Education Record
       </Button>
     </form>
   );

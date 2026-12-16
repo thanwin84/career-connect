@@ -29,7 +29,7 @@ export default function EditEducation() {
   }
 
   return (
-    <div className='relative bg-white dark:bg-stone-800 px-4 rounded-md py-6'>
+    <div className='rounded-2xl border border-border bg-surface shadow-xl overflow-hidden'>
       <EducationForm
         title='Edit Education'
         record={profileStore.selectedEducationRecord as Education}
@@ -38,11 +38,14 @@ export default function EditEducation() {
         onSave={handleOnsave}
         submitButtonText='Save Changes'
         id='edit-education-id'
+        className='!border-0 !shadow-none !rounded-none !pb-4'
       />
-      <DeleteEducationRecord
-        className='w-full px-6'
-        closeModal={profileStore.toggleEditEducationModal}
-      />
+      <div className='px-6 sm:px-7 pb-6 pt-1'>
+        <DeleteEducationRecord
+          className='w-full'
+          closeModal={profileStore.toggleEditEducationModal}
+        />
+      </div>
     </div>
   );
 }

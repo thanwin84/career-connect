@@ -1,4 +1,5 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect } from 'react';
+
 type Props = {
   className?: string;
   children: ReactNode;
@@ -7,22 +8,20 @@ type Props = {
 };
 
 export default function Modal({
-  className,
+  className = '',
   children,
   isOpen,
-  titleId = "id",
+  titleId = 'id',
 }: Props) {
   useEffect(() => {
-    // Disable scrolling on the background when the modal is open
     if (isOpen) {
-      document.body.style.overflow = "hidden";
+      document.body.style.overflow = 'hidden';
     } else {
-      document.body.style.overflow = "";
+      document.body.style.overflow = '';
     }
 
-    // Cleanup on unmount
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = '';
     };
   }, [isOpen]);
 
@@ -32,17 +31,12 @@ export default function Modal({
 
   return (
     <div
-      role="dialog"
+      role='dialog'
+      aria-modal='true'
       aria-labelledby={titleId}
-      className={`z-20 overflow-y-scroll bg-black fixed inset-0 bg-opacity-40 flex items-center justify-center  transition-opacity   duration-300 ease-out ${
-        isOpen ? "opacity-100  visible" : "opacity-0 invisible"
-      }  ${className}`}
+      className={`fixed inset-0 z-50 overflow-y-auto bg-black/55 backdrop-blur-[2px] p-4 sm:p-6 flex items-center justify-center transition-opacity duration-200 ease-out ${className}`}
     >
-      <div
-        className={`w-full max-h-screen transition-transform duration-300 ease-out  ${
-          isOpen ? "scale-100" : "scale-75"
-        }`}
-      >
+      <div className='w-full my-auto transition-transform duration-200 ease-out'>
         {children}
       </div>
     </div>

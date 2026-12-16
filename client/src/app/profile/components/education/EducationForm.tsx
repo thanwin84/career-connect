@@ -25,7 +25,7 @@ export default function EducationForm({
   closeModal,
   submitButtonText,
   id = 'id',
-  className,
+  className = '',
 }: Props) {
   const methods = useForm<Education>({
     defaultValues: record,
@@ -37,55 +37,75 @@ export default function EducationForm({
 
   return (
     <section
-      className={`bg-white dark:bg-stone-800 px-6 py-2 rounded-lg ${className}`}
+      className={`rounded-2xl border border-border bg-surface shadow-xl p-6 sm:p-7 ${className}`}
     >
-      <FormHeader title={title} id={id} closeModal={closeModal} />
+      <FormHeader
+        title={title}
+        subtitle='Add your institution, field of study, and attendance dates.'
+        id={id}
+        closeModal={closeModal}
+      />
       <FormProvider {...methods}>
         <form
           onSubmit={handleSubmit(onSave)}
-          className='flex flex-col gap-3 py-4'
+          className='flex flex-col gap-4 pt-5'
           aria-labelledby={id}
         >
           <FormInput
-            label='School/College'
-            placeholder='Which school/College have you studied at?'
+            label='School / University'
+            placeholder='e.g. Massachusetts Institute of Technology'
             name='school'
           />
-          <FormInput label='Degree' placeholder='ex:B.E' name='degree' />
-          <FormInput
-            label='Department'
-            placeholder='ex:Computer Science and Engineering'
-            name='department'
-          />
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+            <FormInput label='Degree' placeholder='e.g. B.Sc' name='degree' />
+            <FormInput
+              label='Department'
+              placeholder='e.g. Computer Science'
+              name='department'
+            />
+          </div>
+
           <DateSelector
-            title='Starting From'
+            title='Start Date'
             monthName='startMonth'
             yearName='startYear'
           />
 
           <Checkbox
-            label='Currently studying'
+            label='I am currently studying here'
             {...register('currentlyStudying')}
           />
 
           {!isChecked && (
             <DateSelector
-              title='Ending in'
+              title='End Date'
               monthName='endMonth'
               yearName='endYear'
             />
           )}
-          {isPending ? (
-            <LoadingButton buttonText='Saving...' />
-          ) : (
+
+          <div className='flex items-center justify-end gap-2.5 pt-3 mt-1 border-t border-border'>
             <Button
-              type='submit'
-              classname='self-end mt-2 w-full'
-              aria-label={submitButtonText}
+              type='button'
+              category='outlined'
+              onClick={closeModal}
+              classname='!rounded-xl text-sm font-medium'
             >
-              {submitButtonText}
+              Cancel
             </Button>
-          )}
+            {isPending ? (
+              <LoadingButton buttonText='Saving...' />
+            ) : (
+              <Button
+                type='submit'
+                category='primary'
+                classname='!rounded-xl text-sm font-medium'
+                aria-label={submitButtonText}
+              >
+                {submitButtonText}
+              </Button>
+            )}
+          </div>
         </form>
       </FormProvider>
     </section>

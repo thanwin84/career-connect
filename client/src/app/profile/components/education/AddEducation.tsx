@@ -9,6 +9,18 @@ import { generateId } from '@/utils';
 type Props = {
   className?: string;
 };
+
+const emptyRecord = {
+  school: '',
+  degree: '',
+  department: '',
+  startMonth: 'Select Month',
+  startYear: 'Select Year',
+  endMonth: 'Select Month',
+  endYear: 'Select Year',
+  currentlyStudying: false,
+} as unknown as Education;
+
 export default function AddEducation({ className }: Props) {
   const { isPending, addEducationRecord, isSuccess } = useAddEducationRecord();
   const profileStore = useProfileStore();
@@ -31,11 +43,11 @@ export default function AddEducation({ className }: Props) {
   return (
     <EducationForm
       title='Add Education'
-      submitButtonText='Create'
+      submitButtonText='Add Record'
       isPending={isPending}
       closeModal={profileStore.toggleAddEducationModal}
       onSave={handleOnSave}
-      record={profileStore.selectedEducationRecord as Education}
+      record={emptyRecord}
       className={className}
     />
   );

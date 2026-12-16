@@ -16,7 +16,7 @@ type Props = {
 const formSchema = userFormSchema.pick({ avatar: true });
 type ProfileUploadType = z.infer<typeof formSchema>;
 
-export default function ProfileUpload({ className }: Props) {
+export default function ProfileUpload({ className = '' }: Props) {
   const methods = useForm<ProfileUploadType>({
     resolver: zodResolver(formSchema),
   });
@@ -42,30 +42,48 @@ export default function ProfileUpload({ className }: Props) {
     }
     uploadPhoto(data);
   }
+
   return (
     <div
-      className={`w-full dark:bg-stone-900 bg-white p-8 rounded-md ${className}`}
+      className={`w-full rounded-2xl border border-border bg-surface shadow-xl p-6 sm:p-7 ${className}`}
     >
-      <h2 className='text-center text-xl  text-stone-900 dark:text-slate-200 font-semibold mb-4'>
-        Upload your profile photo
-      </h2>
+      <div className='text-center mb-5'>
+        <h2 className='text-lg font-semibold tracking-tight text-ink'>
+          Update profile photo
+        </h2>
+        <p className='text-xs text-muted mt-1'>
+          Choose a clear JPG or PNG image to personalize your profile.
+        </p>
+      </div>
 
       <FormProvider {...methods}>
         <form
-          className='w-full flex flex-col gap-4 mt-2'
+          className='w-full flex flex-col gap-4'
           onSubmit={methods.handleSubmit(action)}
         >
           <ProfilePhotoUploader
             imgPreviewUrl={fileUrl as string}
             onFileChange={handleFileChange}
           />
-          <Button
-            type='submit'
-            classname='w-full text-sm mt-4'
-            loading={isLoading}
-          >
-            Upload
-          </Button>
+          <div className='flex items-center justify-end gap-2.5 pt-2 border-t border-border'>
+            <Button
+              type='button'
+              category='outlined'
+              onClick={profileStore.toggleProfileUploadModal}
+              classname='!rounded-xl text-sm font-medium'
+            >
+              Cancel
+            </Button>
+            <Button
+              type='submit'
+              category='primary'
+              classname='!rounded-xl text-sm font-medium'
+              loading={isLoading}
+              loadingText='Uploading...'
+            >
+              Save Photo
+            </Button>
+          </div>
         </form>
       </FormProvider>
     </div>
