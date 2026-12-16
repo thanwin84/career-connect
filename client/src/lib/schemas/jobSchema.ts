@@ -7,6 +7,24 @@ export const jobFormSchema = z.object({
   ...DateMixin.shape,
   companyId: z.string().min(1, 'Company id is required').optional(),
   position: z.string().min(1, 'Position is required'),
+  description: z
+    .string({ required_error: 'Job description is required' })
+    .refine(
+      (value) =>
+        value
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim().length >= 20,
+      { message: 'Job description must be at least 20 characters long' }
+    )
+    .refine(
+      (value) =>
+        value
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim().length <= 10000,
+      { message: 'Job description cannot exceed 10,000 characters' }
+    ),
   jobType: z.enum(
     Object.values(constants.JOB_TYPE) as [
       (typeof constants.JOB_TYPE)[keyof typeof constants.JOB_TYPE],

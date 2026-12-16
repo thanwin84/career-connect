@@ -1,5 +1,6 @@
 import { LovedIcon, LoveIcon } from '@/assets/icons/Icons';
 import { BackButton, Button } from '@/components/ui';
+import RichTextContent from '@/components/ui/RichTextContent';
 import { useCreateJobApplication } from '@/hooks/api';
 import { Job } from '@/lib/types';
 import ObjectID from 'bson-objectid';
@@ -12,8 +13,15 @@ type Props = {
 
 export default function JobDetails({ className }: Props) {
   const { currentJobDetails, toggleOpenDetails } = useFindJobsContext();
-  const { company, position, jobType, jobLocation, salary, experianceLevel } =
-    currentJobDetails as Job;
+  const {
+    company,
+    position,
+    description,
+    jobType,
+    jobLocation,
+    salary,
+    experianceLevel,
+  } = currentJobDetails as Job;
   const loved = false;
   // TODO: Fix mark applied on job card
   const isApplied = false;
@@ -47,14 +55,14 @@ export default function JobDetails({ className }: Props) {
         <JobInfo title='Experiance' description={experianceLevel} />
         <JobInfo
           title='Location'
-          description={`${jobLocation.country},${jobLocation.country}`}
+          description={`${jobLocation.city}, ${jobLocation.country}`}
         />
         <JobInfo
           title='Salary'
           description={`$ ${salary.min} - ${salary.max}`}
         />
       </div>
-      <DetailsInfo />
+      <DetailsInfo description={description} />
       <div className='flex gap-6 justify-center mt-4'>
         {isSuccess || isApplied ? (
           <span className='px-6 py-2 border bg-green-300 text-green-900'>
@@ -95,20 +103,11 @@ function JobInfo({ title, description }: JobInfoType) {
   );
 }
 
-function DetailsInfo() {
+function DetailsInfo({ description }: { description?: string }) {
   return (
-    <div className='p-4 border-b border-gray-300 dark:border-gray-500 '>
-      <h2 className='text-gray-700 dark:text-slate-200 font-semibold'>
-        Description
-      </h2>
-      <p className='dark:text-slate-400 pt-2 text-justify'>
-        Astha IT is seeking a talented and passionate Software Engineer to join
-        our dynamic development team in Dhaka. As a Software Engineer, you will
-        be responsible for designing, developing, and maintaining software
-        solutions that are scalable, efficient, and secure. You will work
-        closely with cross-functional teams to deliver high-quality products
-        that meet the needs of our clients
-      </p>
+    <div className='p-4 border-b border-border'>
+      <h2 className='text-ink font-semibold mb-2'>Description</h2>
+      <RichTextContent html={description} />
     </div>
   );
 }

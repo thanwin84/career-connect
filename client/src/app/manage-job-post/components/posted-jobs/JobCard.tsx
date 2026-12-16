@@ -4,6 +4,7 @@ import {
   BriefcaseIcon,
 } from '@/assets/icons/Icons';
 import { Button } from '@/components/ui';
+import { htmlToPlainText } from '@/components/ui/RichTextContent';
 import { Job } from '@/lib/types';
 import day from 'dayjs';
 import advancedFormat from 'dayjs/plugin/advancedFormat';
@@ -18,6 +19,7 @@ type Props = {
 export default function JobCard({ job }: Props) {
   const date = day(job.createdAt).format('MMM Do, YYYY');
   const navigation = useNavigation();
+  const excerpt = htmlToPlainText(job.description);
 
   return (
     <article
@@ -54,6 +56,12 @@ export default function JobCard({ job }: Props) {
           text={job.jobType}
         />
       </div>
+
+      {excerpt && (
+        <p className='text-xs text-muted line-clamp-2 leading-relaxed'>
+          {excerpt}
+        </p>
+      )}
 
       <div className='flex items-center gap-2 pt-2 border-t border-border'>
         <Link

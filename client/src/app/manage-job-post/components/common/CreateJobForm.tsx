@@ -1,4 +1,4 @@
-import { FormInput, FormSelect } from '@/components/forms';
+import { FormInput, FormSelect, RichTextEditor } from '@/components/forms';
 import { SelectSingleOptionBox, Button, LoadingButton } from '@/components/ui';
 import { jobFormType, jobFormSchema } from '@/lib/schemas';
 import { CountryList } from '@/lib/types';
@@ -32,6 +32,7 @@ export default function CreateJobForm({
     resolver: zodResolver(jobFormSchema),
     defaultValues: {
       position: job?.position || '',
+      description: job?.description || '',
       jobLocation: {
         country: job?.jobLocation.country,
         city: job?.jobLocation.city,
@@ -67,6 +68,10 @@ export default function CreateJobForm({
           <div className='space-y-5'>
             <div>
               <FormInput label='Position' name='position' />
+            </div>
+
+            <div>
+              <RichTextEditor name='description' label='Job Description' />
             </div>
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>

@@ -20,6 +20,7 @@ export type Job = {
   isApplied?: boolean;
   _id: string;
   position: string;
+  description: string;
   jobType: JobType;
   jobLocation: Location;
   salary: {
