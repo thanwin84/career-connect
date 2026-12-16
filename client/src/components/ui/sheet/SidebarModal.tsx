@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useSheetContext } from './Sheet';
 import { useWindowScreenSize } from '@/hooks';
-import { ReactNode, useRef } from 'react';
+import { ReactNode } from 'react';
 
 type Props = {
   className?: string;
@@ -11,31 +11,38 @@ type Props = {
 export default function SidebarModal({ className, children }: Props) {
   const { showSmallSidebar, toggleOpen } = useSheetContext();
   const currentSize = useWindowScreenSize();
-  const ref = useRef<HTMLDivElement>(null);
+  const isMobileViewport =
+    currentSize === 'xs' || currentSize === 'sm' || currentSize === 'md';
 
-  return currentSize === 'md' || currentSize === 'sm' ? (
+  if (!isMobileViewport) {
+    return null;
+  }
+
+  return (
     <AnimatePresence>
       {showSmallSidebar && (
-        <div
+        <motion.div
+          key='sidebar-backdrop'
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           onClick={toggleOpen}
-          className='fixed inset-0 bg-black/50 flex justify-center items-center'
+          className='fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex'
         >
-          <motion.div
-            ref={ref}
-            key='modal'
-            initial={{ scale: 0.8, opacity: 1 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ opacity: 1 }}
-            transition={{ duration: 0.2 }}
-            // it prevents the click event from bubbling up to the parent element
-            // which would close the modal when clicking inside it
+          <motion.aside
+            key='sidebar-drawer'
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%' }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className={`w-[60%] h-[70%] bg-surface border border-border rounded-xl shadow-lg ${className}`}
+            className={`h-full w-72 max-w-[85vw] bg-surface border-r border-border shadow-2xl overflow-hidden ${className ?? ''}`}
           >
             {children}
-          </motion.div>
-        </div>
+          </motion.aside>
+        </motion.div>
       )}
     </AnimatePresence>
-  ) : null;
+  );
 }

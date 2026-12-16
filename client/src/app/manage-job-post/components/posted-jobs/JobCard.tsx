@@ -17,34 +17,33 @@ type Props = {
 
 export default function JobCard({ job }: Props) {
   const date = day(job.createdAt).format('MMM Do, YYYY');
-  const navagation = useNavigation();
+  const navigation = useNavigation();
 
   return (
     <article
       role='listitem'
       aria-labelledby={`job-title-${job._id}`}
-      className='p-4 rounded-md mb-2 shadow-md bg-white dark:bg-stone-800'
+      className='p-5 rounded-2xl bg-surface border border-border shadow-sm flex flex-col justify-between gap-4 min-w-0 transition-colors duration-200'
     >
-      <header className='flex border-b border-b-slate-200 p-4'>
-        <div className='mr-4 bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 p-4 rounded-lg'>
-          {job.company.name.substring(0, 1).toUpperCase()}
+      <header className='flex items-center gap-3.5 pb-4 border-b border-border min-w-0'>
+        <div className='w-11 h-11 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 font-bold text-base flex items-center justify-center shrink-0'>
+          {job.company?.name?.substring(0, 1).toUpperCase() || 'J'}
         </div>
-        <div className=''>
+        <div className='min-w-0'>
           <h3
             id={`job-title-${job._id}`}
-            className='text-xl dark:text-slate-100'
+            className='text-base font-semibold text-ink truncate'
           >
             {job.position}
           </h3>
-          <h4 className='text-slate-600  dark:text-slate-200'>
-            {job.company.name}
-          </h4>
+          <h4 className='text-sm text-muted truncate'>{job.company?.name}</h4>
         </div>
       </header>
-      <div className='p-4 grid grid-cols-2 gap-y-3'>
+
+      <div className='grid grid-cols-2 gap-y-3 gap-x-2 text-sm text-muted'>
         <JobInfo
           icon={<LocationArrowIcon className='text-ink' />}
-          text={job.jobLocation.city}
+          text={job.jobLocation?.city || 'Remote'}
         />
         <JobInfo
           icon={<CalenderIcon className='text-ink' />}
@@ -55,10 +54,11 @@ export default function JobCard({ job }: Props) {
           text={job.jobType}
         />
       </div>
-      <div className='flex gap-2 px-4'>
+
+      <div className='flex items-center gap-2 pt-2 border-t border-border'>
         <Link
           to={`../edit/${job._id}`}
-          className='px-4 py-2 border border-gray-600 hover:bg-slate-800 hover:text-slate-200   dark:text-slate-200 dark:hover:bg-slate-100 dark:hover:text-slate-800  text-slate-800 rounded-md text-sm'
+          className='px-4 py-2 text-sm font-semibold rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 transition-colors'
         >
           Edit
         </Link>
@@ -66,9 +66,9 @@ export default function JobCard({ job }: Props) {
           <Button
             category='outlined'
             type='submit'
-            classname='text-sm'
-            loading={navagation.state === 'submitting'}
-            loadingText='loading'
+            classname='text-sm font-semibold rounded-lg'
+            loading={navigation.state === 'submitting'}
+            loadingText='Deleting...'
           >
             Delete
           </Button>

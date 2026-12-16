@@ -41,8 +41,8 @@ export default function MyJobsContainer({ type = 'all' }: Props) {
   }
 
   return (
-    <section className='flex  gap-6'>
-      <ul className='space-y-4 mt-4 w-[90%] md:w-[40%]'>
+    <section className='flex flex-col md:flex-row gap-6 w-full min-w-0'>
+      <ul className='space-y-4 mt-4 w-full md:w-[40%] shrink-0 min-w-0'>
         {jobApplications?.map((job) => {
           return (
             <li
@@ -67,7 +67,7 @@ export default function MyJobsContainer({ type = 'all' }: Props) {
           />
         )}
       </ul>
-      {breakPoint !== 'sm' && <JobDescription className='flex-1 mt-4' />}
+      {breakPoint !== 'sm' && <JobDescription className='flex-1 min-w-0 mt-4' />}
     </section>
   );
 }

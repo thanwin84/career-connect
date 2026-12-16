@@ -13,13 +13,13 @@ import { Outlet } from 'react-router-dom';
 export default function PostJobsLayout() {
   return (
     <PostLayoutProvider>
-      <Sheet className='dark:bg-stone-900'>
-        <Sidebar className='dark:bg-stone-800'>
+      <Sheet className='bg-canvas text-ink'>
+        <Sidebar className='bg-surface border-r border-border'>
           <BigSidebar />
         </Sidebar>
-        <SideContent className='dark:bg-stone-900 '>
-          <MainNavbar className='dark:bg-stone-800' />
-          <main className='dark:bg-stone-900 bg-slate-50 min-h-screen p-4'>
+        <SideContent className='bg-canvas'>
+          <MainNavbar />
+          <main className='flex-1 min-w-0 w-full max-w-full overflow-x-hidden bg-canvas p-4 sm:p-6 transition-colors duration-200'>
             <Outlet />
           </main>
         </SideContent>

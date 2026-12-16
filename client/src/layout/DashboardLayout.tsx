@@ -19,9 +19,9 @@ export default function DashboardLayout() {
       </Sidebar>
       <SideContent className='bg-canvas'>
         <Navbar />
-        <div className='bg-canvas min-h-screen transition-colors duration-200'>
+        <main className='flex-1 min-w-0 w-full max-w-full overflow-x-hidden bg-canvas transition-colors duration-200'>
           <Outlet />
-        </div>
+        </main>
       </SideContent>
       <SidebarModal>
         <SmallSidebar />

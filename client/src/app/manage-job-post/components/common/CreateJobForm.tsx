@@ -48,21 +48,33 @@ export default function CreateJobForm({
 
   return (
     <FormProvider {...methods}>
-      <form method='post' onSubmit={methods.handleSubmit(onSave)}>
-        <div className='p-8  bg-white  dark:bg-stone-900 rounded-md'>
-          <h2 className='text-2xl mb-6 text-gray-800 font-medium dark:text-slate-100'>
-            {title}
-          </h2>
-          <div className='space-y-4'>
-            <div className='flex flex-col md:flex-row gap-4'>
+      <form
+        method='post'
+        onSubmit={methods.handleSubmit(onSave)}
+        className='max-w-3xl mx-auto w-full'
+      >
+        <div className='p-6 sm:p-8 bg-surface border border-border rounded-2xl shadow-sm'>
+          <div className='pb-5 mb-6 border-b border-border'>
+            <h2 className='font-display text-2xl font-bold tracking-tight text-ink'>
+              {title}
+            </h2>
+            <p className='text-sm text-muted mt-1'>
+              Fill in the role details below to publish your opening to
+              candidates.
+            </p>
+          </div>
+
+          <div className='space-y-5'>
+            <div>
               <FormInput label='Position' name='position' />
             </div>
-            <div className='flex gap-4'>
+
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <FormInput label='Country' name='jobLocation.country' />
               <FormInput label='City' name='jobLocation.city' />
             </div>
 
-            <div className='lg:flex gap-4 '>
+            <div>
               <FormSelect
                 name='jobType'
                 label='Job Type'
@@ -70,30 +82,36 @@ export default function CreateJobForm({
                 placeholder='Please select an option'
               />
             </div>
+
             <SelectSingleOptionBox
               options={Object.values(constants.experianceLevel)}
               name='experianceLevel'
-              title='Select Experiance Level'
+              title='Select Experience Level'
             />
-            <div className='flex flex-col md:flex-row gap-4'>
+
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <FormInput
                 label='Application Deadline'
                 type='date'
                 name='applicationDeadline'
               />
               <FormInput
-                label='Number of openning roles'
+                label='Open Roles'
                 type='number'
                 name='openRoles'
               />
             </div>
+
             <SalaryRange />
 
-            <div className='flex justify-end'>
+            <div className='pt-2 flex justify-end'>
               {isLoading ? (
                 <LoadingButton buttonText='Saving changes...' />
               ) : (
-                <Button type='submit' classname='mt-6 w-full '>
+                <Button
+                  type='submit'
+                  classname='w-full py-2.5 rounded-xl font-semibold'
+                >
                   {buttonText}
                 </Button>
               )}

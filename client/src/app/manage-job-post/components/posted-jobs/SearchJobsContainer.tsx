@@ -14,9 +14,42 @@ type SelectOption = {
 
 const styles: StylesConfig<SelectOption> = {
   menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-  menu: (base) => ({ ...base, zIndex: 9999 }),
-  control: (base) => ({ ...base, cursor: 'pointer' }),
-  option: (base) => ({ ...base, cursor: 'pointer' }),
+  menu: (base) => ({
+    ...base,
+    zIndex: 9999,
+    backgroundColor: 'rgb(var(--color-surface))',
+    border: '1px solid rgb(var(--color-border))',
+  }),
+  control: (base) => ({
+    ...base,
+    cursor: 'pointer',
+    backgroundColor: 'rgb(var(--color-surface))',
+    borderColor: 'rgb(var(--color-border))',
+    color: 'rgb(var(--color-ink))',
+    boxShadow: 'none',
+    minHeight: '42px',
+    borderRadius: '0.5rem',
+  }),
+  singleValue: (base) => ({
+    ...base,
+    color: 'rgb(var(--color-ink))',
+  }),
+  input: (base) => ({
+    ...base,
+    color: 'rgb(var(--color-ink))',
+  }),
+  option: (base, state) => ({
+    ...base,
+    cursor: 'pointer',
+    backgroundColor: state.isSelected
+      ? 'rgb(var(--color-primary))'
+      : state.isFocused
+        ? 'rgb(var(--color-surface-subtle))'
+        : 'rgb(var(--color-surface))',
+    color: state.isSelected
+      ? 'rgb(var(--color-canvas))'
+      : 'rgb(var(--color-ink))',
+  }),
 };
 
 export default function SearchJobsContainer() {
@@ -51,20 +84,20 @@ export default function SearchJobsContainer() {
   }
 
   function handleClick() {
-    setFormObject({
+    const defaults = {
       search: '',
       jobType: 'all',
       sort: 'newest',
-    });
+    };
+    setFormObject(defaults);
+    submit(defaults);
   }
 
   return (
-    <Form className='p-6'>
-      <div className='px-4 py-6 bg-white dark:bg-stone-800 rounded-md shadow-md'>
-        <h2 className='text-lg text-slate-800 dark:text-slate-200 mb-2 font-semibold'>
-          Search Form
-        </h2>
-        <div className='grid lg:grid-cols-3 gap-4'>
+    <Form className='mb-6'>
+      <div className='p-5 sm:p-6 bg-surface border border-border rounded-2xl shadow-sm'>
+        <h2 className='text-base font-semibold text-ink mb-4'>Filter Jobs</h2>
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end'>
           <Input
             label='Search'
             type='search'
@@ -76,9 +109,10 @@ export default function SearchJobsContainer() {
             value={formObject.search}
           />
           <div>
-            <label className='text-slate-700 font-semibold'>Job Type</label>
+            <label className='block text-sm font-medium text-muted mb-1.5'>
+              Job Type
+            </label>
             <Select<SelectOption>
-              className='mt-2'
               value={jobTypesOptions.find(
                 (option) => option.value === formObject.jobType
               )}
@@ -91,9 +125,10 @@ export default function SearchJobsContainer() {
             />
           </div>
           <div>
-            <label className='text-slate-700 font-semibold'>Job Type</label>
+            <label className='block text-sm font-medium text-muted mb-1.5'>
+              Sort By
+            </label>
             <Select<SelectOption>
-              className='mt-2'
               value={sortingOptions.find(
                 (option) => option.value === formObject.sort
               )}
@@ -107,7 +142,14 @@ export default function SearchJobsContainer() {
           </div>
 
           <div className='flex flex-col justify-end'>
-            <Button onClick={handleClick}>Reset to Default Values</Button>
+            <Button
+              type='button'
+              category='outlined'
+              classname='w-full py-2.5 rounded-lg text-sm font-semibold'
+              onClick={handleClick}
+            >
+              Reset Filters
+            </Button>
           </div>
         </div>
       </div>

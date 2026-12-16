@@ -11,29 +11,25 @@ type Props = {
 export default function Sidebar({ className, children }: Props) {
   const { showBigSidebar, isCollapsed } = useSheetContext();
   const currentSize = useWindowScreenSize();
-  const expandedWidth = ['2xl', 'xl'].includes(currentSize)
-    ? '16%'
-    : ['lg'].includes(currentSize)
-    ? '25%'
-    : 0;
-  const collapsedWidth = '80px';
-  const sideBarWidth = isCollapsed ? collapsedWidth : expandedWidth;
+
   if (currentSize === 'md' || currentSize === 'xs' || currentSize === 'sm') {
     return null;
   }
 
+  const targetWidth = isCollapsed ? 72 : 256;
+
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={false}>
       {showBigSidebar && (
         <motion.aside
           key='big-sidebar'
-          initial={{ x: -200, opacity: 0, width: 0 }}
-          animate={{ x: 0, opacity: 1, width: sideBarWidth }}
-          exit={{ x: -200, opacity: 0, width: 0 }}
-          transition={{ duration: 0.3 }}
-          className={`fixed border-r border-border w-[30%] bg-surface h-screen transition-colors duration-200 ${className}`}
+          initial={{ width: 0, opacity: 0 }}
+          animate={{ width: targetWidth, opacity: 1 }}
+          exit={{ width: 0, opacity: 0 }}
+          transition={{ duration: 0.22, ease: 'easeInOut' }}
+          className={`sticky top-0 h-screen shrink-0 overflow-hidden border-r border-border bg-surface z-30 transition-colors duration-200 ${className ?? ''}`}
         >
-          {children}
+          <div className='h-full w-full overflow-hidden'>{children}</div>
         </motion.aside>
       )}
     </AnimatePresence>

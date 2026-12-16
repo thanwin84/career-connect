@@ -7,10 +7,10 @@ import { FaAlignLeft } from 'react-icons/fa';
 export default function Navbar({ className }: { className?: string }) {
   return (
     <nav
-      className={`w-full flex justify-between items-center px-6 py-3.5 bg-surface border-b border-border transition-colors duration-200 ${className ?? ''}`}
+      className={`sticky top-0 z-20 w-full h-16 flex justify-between items-center px-4 sm:px-6 bg-surface/90 backdrop-blur-md border-b border-border transition-colors duration-200 ${className ?? ''}`}
     >
-      <TriggerButton className='text-muted hover:text-ink transition-colors'>
-        <FaAlignLeft size={18} />
+      <TriggerButton className='p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-subtle transition-colors'>
+        <FaAlignLeft size={16} />
       </TriggerButton>
       <div>
         <Logo className='lg:hidden w-36' />

@@ -9,10 +9,10 @@ export default function StatsContainer({
 
   return (
     <ul
-      className='p-6 flex gap-6 flex-col lg:flex-row justify-center'
+      className='p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4 sm:gap-5 w-full'
       aria-label='Job application statistics'
     >
-      <li className='w-full'>
+      <li className='min-w-0'>
         <StatItem
           title='Applied Applications'
           count={applied}
@@ -20,15 +20,15 @@ export default function StatsContainer({
           icon={jobStatusIcons.applied}
         />
       </li>
-      <li className='w-full'>
+      <li className='min-w-0'>
         <StatItem
-          title='Shorlitested Applications'
+          title='Shortlisted Applications'
           count={shortListed}
           color='orange'
           icon={jobStatusIcons.shortListed}
         />
       </li>
-      <li className='w-full'>
+      <li className='min-w-0'>
         <StatItem
           title='Upcoming Interviews'
           count={interview}
@@ -36,7 +36,7 @@ export default function StatsContainer({
           icon={jobStatusIcons.interview}
         />
       </li>
-      <li className='w-full'>
+      <li className='min-w-0'>
         <StatItem
           title='Hired'
           count={hired}
@@ -44,7 +44,7 @@ export default function StatsContainer({
           icon={jobStatusIcons.hired}
         />
       </li>
-      <li className='w-full'>
+      <li className='min-w-0'>
         <StatItem
           title='Declined Applications'
           count={declined}

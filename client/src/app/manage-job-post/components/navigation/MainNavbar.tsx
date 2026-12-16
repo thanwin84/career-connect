@@ -1,7 +1,8 @@
 import { Logo } from '@/components/ui';
-import MenuContainer from '@/components/ui/menu';
+import { TriggerButton } from '@/components/ui/sheet';
+import NavbarActions from '@/app/dashboard/components/navigation/navbar/NavbarActions';
+import { FaAlignLeft } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
-import SidebarToggle from './SidebarToggle';
 
 type Props = {
   className?: string;
@@ -10,15 +11,29 @@ type Props = {
 export default function MainNavbar({ className }: Props) {
   return (
     <nav
-      className={`w-full flex justify-between px-4   bg-white dark:bg-black/[0.96] border-b dark:border-none ${className} `}
+      className={`sticky top-0 z-20 w-full h-16 flex justify-between items-center px-4 sm:px-6 bg-surface/90 backdrop-blur-md border-b border-border transition-colors duration-200 ${className ?? ''}`}
     >
-      <div className='flex gap-6'>
-        <SidebarToggle className='border-r py-4 px-4 md:hidden' />
-        <Link to='/' className='my-auto'>
-          <Logo className='w-36 my-auto py-4' />
+      <TriggerButton className='p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-subtle transition-colors'>
+        <FaAlignLeft size={16} />
+      </TriggerButton>
+
+      <div>
+        <Logo className='lg:hidden w-36' size='sm' />
+        <h1 className='hidden lg:block text-lg text-ink font-semibold tracking-tight'>
+          Hiring Studio
+        </h1>
+      </div>
+
+      <div className='flex items-center gap-3'>
+        <NavbarActions />
+        <div className='border-l border-border h-6 my-auto' />
+        <Link
+          className='px-4 py-2 text-sm font-semibold bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg shadow-sm active:scale-[0.98] transition-all duration-150 whitespace-nowrap'
+          to='/dashboard'
+        >
+          Dashboard
         </Link>
       </div>
-      <MenuContainer className='py-4' />
     </nav>
   );
 }

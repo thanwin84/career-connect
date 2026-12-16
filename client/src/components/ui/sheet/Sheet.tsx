@@ -1,5 +1,4 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
-import { motion } from 'motion/react';
 
 type Props = {
   className?: string;
@@ -14,6 +13,7 @@ type ContextType = {
   toggleCollapse: () => void;
   isCollapsed: boolean;
 };
+
 const sidebarContext = createContext<ContextType | undefined>(undefined);
 
 export default function Sheet({ className, children }: Props) {
@@ -23,7 +23,7 @@ export default function Sheet({ className, children }: Props) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   function toggleCollapse() {
-    setIsCollapsed(!isCollapsed);
+    setIsCollapsed((prev) => !prev);
   }
 
   const toggleOpen = () => {
@@ -31,6 +31,7 @@ export default function Sheet({ className, children }: Props) {
     setShowBigSidebar((prev) => !prev);
     setShowSmallSidebar((prev) => !prev);
   };
+
   return (
     <sidebarContext.Provider
       value={{
@@ -42,15 +43,11 @@ export default function Sheet({ className, children }: Props) {
         isCollapsed,
       }}
     >
-      <motion.div
-        initial={{ x: -100, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        exit={{ x: -100 }}
-        transition={{ duration: 0.3 }}
-        className={`relative flex ${className}`}
+      <div
+        className={`relative flex min-h-screen w-full max-w-full overflow-x-clip ${className ?? ''}`}
       >
         {children}
-      </motion.div>
+      </div>
     </sidebarContext.Provider>
   );
 }

@@ -33,26 +33,34 @@ export default function Candidate() {
   }
 
   return (
-    <section className='h-screen'>
-      <div className={`flex items-start justify-between gap-4 h-16`}>
-        <h2 className='ml-2 text-xl font-semibold text-slate-800 dark:text-slate-200 my-auto'>
-          Candidates
-        </h2>
+    <section className='space-y-4 w-full min-w-0'>
+      <div className='flex items-center justify-between gap-4'>
+        <div>
+          <h2 className='font-display text-2xl font-bold tracking-tight text-ink'>
+            Candidates
+          </h2>
+          <p className='text-sm text-muted'>
+            Review applicants and update their hiring stage.
+          </p>
+        </div>
         {isSearchBarOpen ? (
           <Search
             action={searchAction}
-            className='md:w-[60%]'
+            className='md:w-[50%]'
             closeSearchBar={toggleSearchBar}
           />
         ) : (
-          <SearchIcon action={toggleSearchBar} className='my-auto' />
+          <SearchIcon action={toggleSearchBar} />
         )}
       </div>
 
-      <div className='flex items-start  h-10'>
-        {candidateStore.selectedApplicantIds.length > 0 && <Actions />}
-        {candidateName && <ResetButton reset={reset} />}
-      </div>
+      {(candidateStore.selectedApplicantIds.length > 0 || candidateName) && (
+        <div className='flex flex-wrap items-center gap-3'>
+          {candidateStore.selectedApplicantIds.length > 0 && <Actions />}
+          {candidateName && <ResetButton reset={reset} />}
+        </div>
+      )}
+
       <CandidateContainer />
     </section>
   );
