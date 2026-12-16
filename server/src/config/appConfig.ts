@@ -1,10 +1,17 @@
 import * as dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
-dotenv.config();
-dotenv.config({ path: path.resolve(process.cwd(), 'src/.env') });
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
+  dotenv.config({
+    path: path.resolve(__dirname, '../../.env.test'),
+    override: true,
+  });
+} else {
+  dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+  dotenv.config();
+  dotenv.config({ path: path.resolve(process.cwd(), 'src/.env') });
+  dotenv.config({ path: path.resolve(__dirname, '../.env') });
+}
 
 const rawRedisHost = (process.env.REDIS_HOST || '').trim();
 let parsedRedisHost = rawRedisHost;
