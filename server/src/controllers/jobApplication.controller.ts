@@ -16,7 +16,7 @@ import {
 } from '../service/jobApplication.service';
 import { JobStatus } from '../types';
 import { Job_Update_Notification } from '../types/shared';
-import { onlineUsers, io } from '..';
+import { emitToUser } from '../socket';
 
 const apply = asyncHandler(async (req: Request, res: Response) => {
   const { jobId, id } = req.body;
@@ -61,11 +61,7 @@ const updateApplicationStatus = asyncHandler(
         data: data as unknown as object,
       },
     });
-    const recipentSocketId = onlineUsers.get(application.candidateId);
-
-    if (recipentSocketId) {
-      io.to(recipentSocketId).emit('new_notification', notification);
-    }
+    emitToUser(application.candidateId, 'new_notification', notification);
 
     res
       .status(statusCodes.OK)

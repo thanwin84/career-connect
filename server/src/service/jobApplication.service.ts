@@ -4,7 +4,7 @@ import { prisma } from '../db/prisma';
 import { JobStatus, Pagination } from '../types';
 import { JOB_STATUS, NotificationTypes } from '../constants';
 import { formatJobApplicationResponse, formatMonth } from '../utils/format';
-import { io, onlineUsers } from '..';
+import { emitToUser } from '../socket';
 import { jobApplicationSchema } from '../schemas/jobApplicationSchema';
 import { validId } from '../utils';
 
@@ -280,10 +280,7 @@ export const createJobApplicationService = async ({
       },
     });
 
-    const recruiterSocketId = onlineUsers.get(job.createdById);
-    if (recruiterSocketId) {
-      io.to(recruiterSocketId).emit('new_notification', notificationItem);
-    }
+    emitToUser(job.createdById, 'new_notification', notificationItem);
 
     return formatJobApplicationResponse(newApplication);
   });
