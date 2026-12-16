@@ -94,7 +94,7 @@ export default function SearchJobsContainer() {
   }
 
   function handleReset() {
-    const defaults = {
+    const defaults: UserJobSearchParams = {
       search: '',
       jobType: 'all',
       sort: 'newest',
