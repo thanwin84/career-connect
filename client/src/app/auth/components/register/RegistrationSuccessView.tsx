@@ -109,7 +109,7 @@ export default function RegistrationSuccessView({
       >
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
           Account{' '}
-          <span className="bg-gradient-to-r from-emerald-500 to-blue-500 bg-clip-text text-transparent">
+          <span className="text-emerald-600 dark:text-emerald-400">
             created!
           </span>
         </h2>
@@ -133,7 +133,7 @@ export default function RegistrationSuccessView({
               duration: (redirectDelayMs - 450) / 1000,
               ease: 'linear',
             }}
-            className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-blue-500 to-indigo-500"
+            className="h-full rounded-full bg-zinc-900 dark:bg-zinc-100"
           />
         </div>
         <div className="flex items-center justify-between text-xs text-muted">

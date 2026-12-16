@@ -13,7 +13,7 @@ export default function NotificationSkeleton({
           className='flex items-start gap-3 px-4 py-3 border-b last:border-none'
         >
           {/* Blue dot (static placeholder) */}
-          <div className='w-2 h-2 bg-blue-400 rounded-full mt-2' />
+          <div className='w-2 h-2 bg-zinc-400 dark:bg-zinc-600 rounded-full mt-2' />
 
           {/* Skeleton content */}
           <div className='flex-1 space-y-2'>

@@ -85,7 +85,7 @@ export default function RoleForm({ className = '', next, goBack }: Props) {
                   <span
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
-                        ? 'bg-primary text-white shadow-sm'
+                        ? 'bg-primary text-zinc-50 dark:text-zinc-900 shadow-sm'
                         : 'bg-surface border border-border text-muted'
                     }`}
                   >
@@ -112,7 +112,7 @@ export default function RoleForm({ className = '', next, goBack }: Props) {
                   }`}
                 >
                   {isSelected && (
-                    <span className='w-2 h-2 rounded-full bg-white' />
+                    <span className='w-2 h-2 rounded-full bg-zinc-50 dark:bg-zinc-900' />
                   )}
                 </span>
               </label>

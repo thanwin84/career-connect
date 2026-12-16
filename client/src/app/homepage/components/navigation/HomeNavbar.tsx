@@ -56,7 +56,7 @@ export default function HomeNavbar({ isLoggedIn, className }: Props) {
           <LoginAndLogoutContainer />
           {!isLoggedIn && (
             <Link
-              className="font-semibold text-sm px-4 py-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:via-indigo-500 hover:to-sky-500 text-white rounded-lg shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98] transition-all duration-200 whitespace-nowrap"
+              className="font-semibold text-sm px-4 py-2 bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20 dark:focus-visible:ring-zinc-300/30 active:scale-[0.98] transition-all duration-150 whitespace-nowrap"
               to="/register"
             >
               Get Started

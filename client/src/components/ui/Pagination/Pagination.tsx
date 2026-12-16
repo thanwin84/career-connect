@@ -35,7 +35,7 @@ export default function Pagination({
     );
     if (currentPage > 3) {
       pageButtons.push(
-        <span className='font-bold px-4 py-2 bg-white dark:bg-stone-900 dark:text-white shadow-lg rounded-md text-blue-700'>
+        <span className='font-bold px-4 py-2 bg-surface text-ink border border-border shadow-sm rounded-md'>
           ...
         </span>
       );
@@ -78,7 +78,7 @@ export default function Pagination({
       pageButtons.push(
         <span
           key='dot-2'
-          className='font-bold px-4 py-2 bg-white dark:bg-stone-900 dark:text-white shadow-lg rounded-md text-blue-700'
+          className='font-bold px-4 py-2 bg-surface text-ink border border-border shadow-sm rounded-md'
         >
           ...
         </span>
@@ -104,7 +104,7 @@ export default function Pagination({
     >
       {currentPage > 1 && (
         <button
-          className='px-4 py-2 text-blue-700 dark:text-slate-100 bg-white dark:bg-stone-900 shadow-lg rounded-md flex gap-2 items-center  hover:bg-blue-700 dark:hover:bg-blue-700  hover:text-white  mr-4'
+          className='px-4 py-2 text-ink bg-surface border border-border shadow-sm rounded-md flex gap-2 items-center hover:bg-zinc-900 hover:text-zinc-50 dark:hover:bg-zinc-100 dark:hover:text-zinc-900 transition-colors mr-4'
           onClick={() => {
             const pageNumber = currentPage - 1;
             handlePageChange(pageNumber);
@@ -119,7 +119,7 @@ export default function Pagination({
 
       {currentPage !== totalPages && (
         <button
-          className='ml-2 px-4 py-2 text-blue-700 dark:text-slate-100 bg-white dark:bg-stone-900 shadow-lg rounded-md flex gap-2 my-auto items-center hover:bg-blue-700 dark:hover:bg-blue-700 hover:text-white'
+          className='ml-2 px-4 py-2 text-ink bg-surface border border-border shadow-sm rounded-md flex gap-2 my-auto items-center hover:bg-zinc-900 hover:text-zinc-50 dark:hover:bg-zinc-100 dark:hover:text-zinc-900 transition-colors'
           onClick={() => handlePageChange(currentPage + 1)}
           aria-label={`Go to next page`}
         >

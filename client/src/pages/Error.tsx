@@ -18,7 +18,7 @@ export default function Error() {
             The page you are looking for does not exist
           </p>
           <Link
-            className='text-xl text-blue-500 hover:text-blue-700 hover:underline'
+            className='text-xl text-ink font-semibold hover:underline underline-offset-4'
             to='/dashboard'
           >
             Back Home

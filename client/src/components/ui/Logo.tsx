@@ -35,14 +35,14 @@ export default function Logo({
         {/* Left C arc */}
         <path
           d="M21.5 13.5C18.5 11.2 14 11.6 11.6 14.7C9.2 17.8 9.6 22.3 12.7 24.7C15.1 26.6 18.4 26.8 20.9 25.3"
-          stroke="#FFFFFF"
+          className="stroke-white dark:stroke-zinc-950"
           strokeWidth="3.6"
           strokeLinecap="round"
         />
         {/* Interlocking right C arc */}
         <path
           d="M18.5 26.5C21.5 28.8 26 28.4 28.4 25.3C30.8 22.2 30.4 17.7 27.3 15.3C24.9 13.4 21.6 13.2 19.1 14.7"
-          stroke="#93C5FD"
+          className="stroke-zinc-400 dark:stroke-zinc-500"
           strokeWidth="3.6"
           strokeLinecap="round"
         />
@@ -53,7 +53,7 @@ export default function Logo({
       {showWordmark && (
         <span className={`font-display inline-flex items-baseline tracking-tight whitespace-nowrap leading-none ${text}`}>
           <span className="font-extrabold text-ink">Career</span>
-          <span className="font-semibold text-primary">Connect</span>
+          <span className="font-medium text-muted">Connect</span>
         </span>
       )}
     </div>

@@ -23,7 +23,7 @@ export default function EducationContainer({ className }: Props) {
         <Heading icon={<FaGraduationCap />} content='Education' />
         <CanAccess requiredPermissions={[permissions.OTHER_USER_EDIT]}>
           <button
-            className='text-blue-600 hover:underline'
+            className='text-ink font-medium hover:underline underline-offset-4'
             onClick={profileStore.toggleAddEducationModal}
             aria-label='Click to add Education record'
           >

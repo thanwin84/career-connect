@@ -35,7 +35,7 @@ export default function ChangeStatus({ className }: Props) {
   return (
     <div className={`w-38 my-auto ${className}`}>
       <button
-        className={`flex gap-2 hover:text-blue-700 dark:hover:text-blue-500`}
+        className={`flex gap-2 hover:text-ink text-muted transition-colors`}
         onClick={handleMainButtonClick}
       >
         <CiViewTimeline className='my-auto' />

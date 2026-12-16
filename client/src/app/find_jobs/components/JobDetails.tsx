@@ -34,13 +34,13 @@ export default function JobDetails({ className }: Props) {
     >
       <BackButton onClick={toggleOpenDetails} />
       <div className='space-y-2 py-2 justify-center text-center border-b border-gray-300 dark:border-gray-500'>
-        <div className='mx-auto  bg-blue-700 text-white p-4 rounded-md w-16'>
+        <div className='mx-auto bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 p-4 rounded-lg w-16'>
           {company.name.substring(0, 1).toUpperCase()}
         </div>
         <h2 className='text-xl font-medium text-gray-700 dark:text-slate-200'>
           {position}
         </h2>
-        <h4 className='text-blue-800 dark:text-blue-600'>{company.name}</h4>
+        <h4 className='text-ink font-semibold'>{company.name}</h4>
       </div>
       <div className='grid grid-cols-2 gap-2 px-4 py-4 border-b border-gray-300 dark:border-gray-500'>
         <JobInfo title='Job Type' description={jobType} />

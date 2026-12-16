@@ -88,7 +88,7 @@ export default function HomePage({ className }: Props) {
             <div className="max-w-4xl mx-auto text-left">
               <SearchBar
                 action={handleSearchAction}
-                className="bg-surface/85 backdrop-blur-md border border-border rounded-2xl shadow-lg shadow-blue-950/5 dark:shadow-black/30"
+                className="bg-surface/85 backdrop-blur-md border border-border rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/40"
               />
             </div>
 
@@ -230,7 +230,7 @@ export default function HomePage({ className }: Props) {
             <div>
               <Link
                 to={isLoggedIn ? '/dashboard' : '/register'}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:via-indigo-500 hover:to-sky-500 text-white text-sm font-semibold shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98] transition-all duration-200"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 text-sm font-semibold shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20 dark:focus-visible:ring-zinc-300/30 active:scale-[0.98] transition-all duration-150"
               >
                 {isLoggedIn ? 'Open My Dashboard' : 'Create Free Workspace'}
                 <FiArrowRight className="w-4 h-4" />
@@ -284,12 +284,12 @@ export default function HomePage({ className }: Props) {
 
       {/* SECTION 5: Bottom CTA Band */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        <div className="rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-600 text-white p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-lg shadow-blue-600/20">
+        <div className="rounded-3xl bg-zinc-950 dark:bg-zinc-900 border border-zinc-800 text-zinc-50 p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl shadow-black/15">
           <div className="space-y-2 max-w-xl">
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
               Ready to find your next role?
             </h2>
-            <p className="text-sm sm:text-base text-blue-100">
+            <p className="text-sm sm:text-base text-zinc-400">
               Join thousands of professionals discovering transparent jobs and
               tracking every step on CareerConnect.
             </p>
@@ -297,14 +297,14 @@ export default function HomePage({ className }: Props) {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               to="/jobs"
-              className="px-5 py-2.5 rounded-xl bg-white text-primary font-semibold text-sm hover:bg-blue-50 transition-colors"
+              className="px-5 py-2.5 rounded-xl bg-white text-zinc-950 font-semibold text-sm hover:bg-zinc-200 transition-colors"
             >
               Explore Open Roles
             </Link>
             {!isLoggedIn && (
               <Link
                 to="/register"
-                className="px-5 py-2.5 rounded-xl bg-white/15 border border-white/25 text-white font-semibold text-sm hover:bg-white/25 transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white font-semibold text-sm hover:bg-white/20 transition-colors"
               >
                 Sign Up Free
               </Link>

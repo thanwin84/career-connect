@@ -17,7 +17,7 @@ export default function SelectableCell({
       onClick={onSelect}
     >
       {isSelected ? (
-        <CheckedIcon className='text-blue-600 dark:text-blue-400' size={20} />
+        <CheckedIcon className='text-zinc-900 dark:text-zinc-100' size={20} />
       ) : (
         <CheckIcon className='text-slate-500' size={20} />
       )}

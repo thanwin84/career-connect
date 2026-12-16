@@ -26,7 +26,7 @@ export default function JobCard({ job }: Props) {
       className='p-4 rounded-md mb-2 shadow-md bg-white dark:bg-stone-800'
     >
       <header className='flex border-b border-b-slate-200 p-4'>
-        <div className='mr-4 bg-blue-700 text-white p-4 rounded-md'>
+        <div className='mr-4 bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 p-4 rounded-lg'>
           {job.company.name.substring(0, 1).toUpperCase()}
         </div>
         <div className=''>
@@ -43,15 +43,15 @@ export default function JobCard({ job }: Props) {
       </header>
       <div className='p-4 grid grid-cols-2 gap-y-3'>
         <JobInfo
-          icon={<LocationArrowIcon className='text-blue-600' />}
+          icon={<LocationArrowIcon className='text-ink' />}
           text={job.jobLocation.city}
         />
         <JobInfo
-          icon={<CalenderIcon className='text-blue-600' />}
+          icon={<CalenderIcon className='text-ink' />}
           text={date}
         />
         <JobInfo
-          icon={<BriefcaseIcon className='text-blue-600' />}
+          icon={<BriefcaseIcon className='text-ink' />}
           text={job.jobType}
         />
       </div>

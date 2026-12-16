@@ -30,7 +30,7 @@ export default function AvatarWithEdit({ avatarUrl, className }: Props) {
       <CanAccess requiredPermissions={[permissions.PROFILE_UPDATE]}>
         <button
           onClick={profileStore.toggleProfileUploadModal}
-          className='text-lg p-1 rounded-full absolute bottom-1 left-1/2 transform -translate-x-1/2 text-slate-700 bg-slate-200 hover:text-blue-600'
+          className='text-lg p-1 rounded-full absolute bottom-1 left-1/2 transform -translate-x-1/2 text-zinc-700 bg-zinc-200 hover:text-zinc-950 dark:text-zinc-200 dark:bg-zinc-800 dark:hover:text-white transition-colors'
         >
           <CiEdit strokeWidth={2} />
         </button>

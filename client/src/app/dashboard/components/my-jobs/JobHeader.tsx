@@ -25,7 +25,7 @@ export default function JobHeader({
         </h2>
       </div>
       <div className='flex gap-4 text-sm '>
-        <span className='font-extrabold text-blue-500'>
+        <span className='font-extrabold text-ink'>
           {country.substring(0, 1)}
         </span>
         <span className='text-slate-700 dark:text-slate-300 font-semibold'>

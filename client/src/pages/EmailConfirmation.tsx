@@ -25,10 +25,10 @@ export default function EmailConfirmation() {
 
       <div className="relative z-10 max-w-md mx-auto">
         <TransitionPage>
-          <div className="overflow-hidden bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl shadow-blue-950/5 dark:shadow-black/40">
+          <div className="overflow-hidden bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/50">
             <div
               aria-hidden="true"
-              className="h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500"
+              className="h-1 w-full bg-gradient-to-r from-zinc-900 via-zinc-600 to-zinc-900 dark:from-zinc-200 dark:via-zinc-500 dark:to-zinc-200"
             />
 
             <div className="p-6 sm:p-8 text-center space-y-6">
@@ -39,7 +39,7 @@ export default function EmailConfirmation() {
               <div className="space-y-2">
                 <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
                   Check your{' '}
-                  <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 dark:from-blue-400 dark:via-indigo-400 dark:to-sky-400 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-zinc-900 to-zinc-500 dark:from-white dark:to-zinc-400 bg-clip-text text-transparent">
                     inbox
                   </span>
                 </h1>

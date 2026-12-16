@@ -18,7 +18,7 @@ export default function FormTitle({
         {highlight && (
           <>
             {' '}
-            <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 dark:from-blue-400 dark:via-indigo-400 dark:to-sky-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-zinc-900 to-zinc-500 dark:from-white dark:to-zinc-400 bg-clip-text text-transparent">
               {highlight}
             </span>
           </>

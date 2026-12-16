@@ -22,7 +22,7 @@ export default function Navbar({ className }: { className?: string }) {
         <NavbarActions />
         <div className='border-l border-border h-6 my-auto' />
         <Link
-          className='px-4 py-2 text-sm font-semibold bg-primary hover:bg-primary-hover text-white rounded-lg shadow-sm transition-colors'
+          className='px-4 py-2 text-sm font-semibold bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg shadow-sm active:scale-[0.98] transition-all duration-150'
           to={'/post-jobs'}
         >
           Post Job

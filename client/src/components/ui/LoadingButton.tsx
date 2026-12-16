@@ -8,15 +8,14 @@ const LoadingButton = ({ buttonText = 'loading...', className }: Props) => {
     <button
       type='button'
       disabled={true}
-      className={`bg-gray-500 w-full  text-gray-300 px-4 py-2 rounded-md ${className}`}
+      className={`inline-flex items-center justify-center gap-2 bg-zinc-900/80 dark:bg-zinc-50/80 w-full text-zinc-100 dark:text-zinc-900 px-4 py-2.5 rounded-xl font-semibold cursor-not-allowed opacity-80 ${className ?? ''}`}
     >
       <Spinner
-        color='text-gray-500'
+        color='border-zinc-100 dark:border-zinc-900'
         size='h-4 w-4'
         borderThickness='border-2'
-        className='mr-2'
       />
-      {buttonText}
+      <span>{buttonText}</span>
     </button>
   );
 };

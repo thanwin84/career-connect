@@ -65,11 +65,11 @@ export default function Register() {
         <AuroraGridBackdrop />
         <div className='relative z-10 max-w-xl mx-auto'>
           <TransitionPage>
-            <div className='w-full overflow-hidden bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl shadow-blue-950/5 dark:shadow-black/40'>
-              {/* Top Gradient Accent Bar */}
+            <div className='w-full overflow-hidden bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/50'>
+              {/* Top Accent Bar */}
               <div
                 aria-hidden='true'
-                className='h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500'
+                className='h-1 w-full bg-gradient-to-r from-zinc-900 via-zinc-600 to-zinc-900 dark:from-zinc-200 dark:via-zinc-500 dark:to-zinc-200'
               />
               <RegisterCardContent />
             </div>

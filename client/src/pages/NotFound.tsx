@@ -18,8 +18,8 @@ export default function NotFound({}: Props) {
         </p>
         <Link
           to={routes.HOME}
-          className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg
-            hover:bg-blue-700 transition-colors duration-200"
+          className="inline-block px-6 py-3 bg-zinc-900 text-zinc-50 rounded-lg
+            hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 shadow-sm transition-colors duration-150"
         >
           Go Back Home
         </Link>

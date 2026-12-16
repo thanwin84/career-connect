@@ -28,9 +28,9 @@ export default function JobCard({ className, job, save = false }: Props) {
 
   return (
     <article
-      className={`w-full bg-white dark:bg-stone-900 h-56 border rounded-md  hover:border-blue-400 hover:border-2 ${className} ${
+      className={`w-full bg-surface h-56 border border-border rounded-xl hover:border-zinc-900 dark:hover:border-zinc-100 hover:border-2 transition-colors ${className} ${
         job._id === currentJobDetails?._id
-          ? 'border-2 border-blue-700'
+          ? 'border-2 border-zinc-900 dark:border-zinc-100'
           : 'border-gray-200'
       }`}
       aria-labelledby={`job-title-${job._id}`}
@@ -39,7 +39,7 @@ export default function JobCard({ className, job, save = false }: Props) {
     >
       <header className='flex justify-between mx-4 py-2 border-b border-gray-300'>
         <div className='flex'>
-          <div className='mr-4 bg-blue-700 text-white p-4 rounded-md'>
+          <div className='mr-4 bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 p-4 rounded-lg'>
             {job.company.name.substring(0, 1).toUpperCase()}
           </div>
           <div className=''>
@@ -49,7 +49,7 @@ export default function JobCard({ className, job, save = false }: Props) {
             >
               {job.position}
             </h2>
-            <h3 className='text-blue-800 dark:text-blue-600 '>
+            <h3 className='text-ink font-semibold'>
               {job.company.name}
             </h3>
           </div>

@@ -51,7 +51,7 @@ export default function EnterConfirmationCode({ moveToNextModal }: Props) {
           }`
         ) : (
           <>
-            Click <span className='text-blue-500 font-semibold'>Send Code</span>{' '}
+            Click <span className='text-ink font-semibold'>Send Code</span>{' '}
             button to get a new code.
           </>
         )}

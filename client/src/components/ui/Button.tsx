@@ -29,16 +29,17 @@ export default function Button({
 }: Props) {
   const styles = {
     primary:
-      'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:via-indigo-500 hover:to-sky-500 text-white shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 active:scale-[0.98] transition-all duration-200',
+      'bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20 dark:focus-visible:ring-zinc-300/30 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] transition-all duration-150',
     danger: 'bg-danger hover:opacity-90 text-white transition-opacity',
     success: 'bg-success hover:opacity-90 text-white transition-opacity',
-    link: 'bg-transparent text-primary-ink hover:underline',
+    link: 'bg-transparent text-zinc-900 dark:text-zinc-100 underline-offset-4 hover:underline',
     normal: 'bg-surface-subtle text-ink hover:bg-border transition-colors',
     lightDanger: 'bg-danger-soft text-danger-ink hover:opacity-90 transition-opacity',
     outlined:
       'border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors',
   };
-  const loadingStyle = 'bg-gray-400  cursor-not-allowed';
+  const loadingStyle =
+    'bg-zinc-900/75 text-zinc-100 dark:bg-zinc-50/75 dark:text-zinc-900 cursor-not-allowed';
   return (
     <button
       {...props}
@@ -48,13 +49,13 @@ export default function Button({
       } `}
     >
       {loading ? (
-        <div className='flex gap-2 justify-center'>
+        <div className='flex gap-2 justify-center items-center'>
           <Spinner
             size='w-4 h-4'
             borderThickness='border-2'
-            color='border-slate-100'
+            color='border-zinc-100 dark:border-zinc-900'
           />
-          {loading && <span className='text-slate-200'>{loadingText}</span>}
+          {loading && <span>{loadingText}</span>}
         </div>
       ) : (
         children

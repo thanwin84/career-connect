@@ -20,7 +20,7 @@ export default function SelectCountry({
     <div className='bg-white dark:bg-zinc-900   rounded-md'>
       <div className=' mb-4'>
         <button className='dark:text-slate-300 flex' onClick={handleBackClick}>
-          <IoIosArrowBack className='text-2xl hover:text-blue-500' />
+          <IoIosArrowBack className='text-2xl hover:text-ink text-muted transition-colors' />
         </button>
       </div>
       <h2 className='px-4 mb-4 text-xl text-slate-800  font-bold dark:text-slate-100'>

@@ -48,7 +48,7 @@ export default function AddPhoneNumber({ moveToNextModal }: Props) {
               {settingStore.selectedCountry?.code})
             </span>
             <button
-              className='dark:text-blue-500 text-blue-700 hover:underline'
+              className='text-ink font-medium underline underline-offset-4 hover:opacity-80'
               onClick={() => setIsOpen(!isOpen)}
             >
               Change

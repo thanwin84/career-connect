@@ -42,10 +42,10 @@ export default function ProgressSteps({
           className="absolute top-4 left-7 right-7 h-0.5 rounded-full bg-border"
         />
 
-        {/* Animated Gradient Fill Track */}
+        {/* Animated Fill Track */}
         <div
           aria-hidden="true"
-          className="absolute top-4 left-7 h-0.5 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 transition-all duration-300 ease-out"
+          className="absolute top-4 left-7 h-0.5 rounded-full bg-zinc-900 dark:bg-zinc-100 transition-all duration-300 ease-out"
           style={{ width: `calc((100% - 3.5rem) * ${progressRatio})` }}
         />
 
@@ -62,11 +62,11 @@ export default function ProgressSteps({
                 className="flex flex-col items-center gap-2 text-center w-24 sm:w-28"
               >
                 {isCompleted ? (
-                  <span className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-blue-600/25 transition-all duration-300">
+                  <span className="w-8 h-8 rounded-full bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 flex items-center justify-center shadow-sm transition-all duration-300">
                     <FiCheck className="w-4 h-4 stroke-[2.75]" />
                   </span>
                 ) : isActive ? (
-                  <span className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 text-white text-xs font-bold flex items-center justify-center shadow-md shadow-blue-600/30 ring-4 ring-blue-500/20 transition-all duration-300">
+                  <span className="w-8 h-8 rounded-full bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 text-xs font-bold flex items-center justify-center shadow-md ring-4 ring-zinc-900/15 dark:ring-zinc-100/20 transition-all duration-300">
                     {index + 1}
                   </span>
                 ) : (

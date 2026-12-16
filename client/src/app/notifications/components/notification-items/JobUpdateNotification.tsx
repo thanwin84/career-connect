@@ -17,7 +17,7 @@ export default function JobUpdateNotificationItem({
 }: Props) {
   return (
     <li className={`flex gap-2 py-1 ${className}`}>
-      <FaCircle size={10} className='mt-2 text-blue-500' />
+      <FaCircle size={10} className='mt-2 text-zinc-900 dark:text-zinc-100' />
       <div className=''>
         <p className='text-sm text-slate-800 dark:text-slate-300 text-justify text-pretty'>
           <span className='font-semibold'>Your application for {position}</span>{' '}
