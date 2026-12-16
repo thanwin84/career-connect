@@ -13,6 +13,7 @@ import { redisClient } from '../config/redis';
 import { jobSchema } from '../schemas/jobSchema';
 import { validId } from '../utils';
 import { formatJobResponse, toPrismaJobType } from '../utils/format';
+import { sanitizeJobDescription } from '../utils/sanitize';
 
 const jobInclude = {
   jobLocation: true,
@@ -168,6 +169,7 @@ export const GetJobsService = async ({
     andConditions.push({
       OR: [
         { position: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
         { company: { name: { contains: search, mode: 'insensitive' } } },
       ],
     });
@@ -254,6 +256,7 @@ export const createJobService = async (data: any, userId: string) => {
   const job = await prisma.job.create({
     data: {
       position: parsed.position,
+      description: sanitizeJobDescription(parsed.description),
       jobType: toPrismaJobType(parsed.jobType)!,
       experianceLevel: parsed.experianceLevel,
       salaryMin: parsed.salary?.min ?? 0,
@@ -293,6 +296,8 @@ export const updateJobService = async (updatedJob: any, jobId: string) => {
 
   const updateData: any = {};
   if (parsed.position !== undefined) updateData.position = parsed.position;
+  if (parsed.description !== undefined)
+    updateData.description = sanitizeJobDescription(parsed.description);
   if (parsed.jobType !== undefined)
     updateData.jobType = toPrismaJobType(parsed.jobType);
   if (parsed.experianceLevel !== undefined)

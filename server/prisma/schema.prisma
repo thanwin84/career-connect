@@ -156,6 +156,7 @@ model CompanyRole {
 model Job {
   id                  String          @id @default(uuid())
   position            String
+  description         String          @default("") @db.Text
   jobType             JobType         @default(full_time)
   experianceLevel     ExperienceLevel @default(entry)
   salaryMin           Float           @default(0)

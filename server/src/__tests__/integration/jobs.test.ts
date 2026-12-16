@@ -33,6 +33,8 @@ describe('Jobs API (integration)', () => {
   ) => ({
     ...(companyId ? { companyId } : {}),
     position: 'Backend Engineer',
+    description:
+      '<p>We are looking for a <strong>Backend Engineer</strong> to build scalable APIs with Node.js and PostgreSQL.</p>',
     jobType: 'full-time',
     jobLocation: { city: 'Dhaka', country: 'Bangladesh' },
     salary: { min: 60000, max: 90000 },
@@ -146,6 +148,38 @@ describe('Jobs API (integration)', () => {
 
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
+    });
+
+    it('sanitizes unsafe HTML tags in job description and rejects empty rich-text', async () => {
+      await registerAndLogin({ email: 'first-admin@test.com', role: 'admin' });
+      const { user, cookies } = await registerAndLogin({
+        email: 'recruiter-xss@test.com',
+        role: 'recruiter',
+      });
+      const companyId = await createTestCompany(user._id, 'Safe Co');
+
+      // Empty HTML tags should fail 20-char plain-text validation
+      const emptyRes = await request(app)
+        .post('/api/v1/jobs')
+        .set('Cookie', cookies)
+        .send(sampleJobBody(companyId, { description: '<p>   </p>' }));
+      expect(emptyRes.status).toBe(400);
+
+      // Script tags should be stripped while safe formatting tags are preserved
+      const xssRes = await request(app)
+        .post('/api/v1/jobs')
+        .set('Cookie', cookies)
+        .send(
+          sampleJobBody(companyId, {
+            description:
+              '<h2>About the role</h2><p>Build <strong>reliable</strong> APIs with our engineering team.</p><script>alert("xss")</script>',
+          })
+        );
+      expect(xssRes.status).toBe(201);
+      expect(xssRes.body.job.description).toContain('<h2>About the role</h2>');
+      expect(xssRes.body.job.description).toContain('<strong>reliable</strong>');
+      expect(xssRes.body.job.description).not.toContain('<script>');
+      expect(xssRes.body.job.description).not.toContain('alert("xss")');
     });
   });
 

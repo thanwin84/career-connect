@@ -1,12 +1,21 @@
 import { z } from 'zod';
 import { DateMixin, IDSchema, locationZodSchema } from './mixin';
 import { experianceLevel, JOB_TYPE } from '../constants';
+import { stripHtmlToText } from '../utils/sanitize';
 
 export const jobSchema = z.object({
   ...IDSchema.shape,
   ...DateMixin.shape,
   companyId: z.string({ required_error: 'Company id is required' }),
   position: z.string({ required_error: 'Position is required.' }),
+  description: z
+    .string({ required_error: 'Job description is required' })
+    .refine((value) => stripHtmlToText(value).length >= 20, {
+      message: 'Job description must be at least 20 characters long',
+    })
+    .refine((value) => stripHtmlToText(value).length <= 10000, {
+      message: 'Job description cannot exceed 10,000 characters',
+    }),
   jobType: z.enum(
     Object.values(JOB_TYPE) as [
       (typeof JOB_TYPE)[keyof typeof JOB_TYPE],

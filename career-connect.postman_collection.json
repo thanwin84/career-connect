@@ -953,7 +953,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"position\": \"Backend Engineer\",\n  \"jobType\": \"full-time\",\n  \"jobLocation\": {\n    \"city\": \"Dhaka\",\n    \"country\": \"Bangladesh\",\n    \"detailsAddress\": \"Gulshan 2\"\n  },\n  \"salary\": {\n    \"min\": 60000,\n    \"max\": 90000\n  },\n  \"experianceLevel\": \"mid\",\n  \"openRoles\": 2,\n  \"createdBy\": \"{{userId}}\",\n  \"applicationDeadline\": \"2026-12-31T00:00:00.000Z\"\n}",
+              "raw": "{\n  \"companyId\": \"{{companyId}}\",\n  \"position\": \"Backend Engineer\",\n  \"description\": \"<p>We are seeking a <strong>Backend Engineer</strong> to design and maintain scalable APIs with Node.js and PostgreSQL.</p>\",\n  \"jobType\": \"full-time\",\n  \"jobLocation\": {\n    \"city\": \"Dhaka\",\n    \"country\": \"Bangladesh\",\n    \"detailsAddress\": \"Gulshan 2\"\n  },\n  \"salary\": {\n    \"min\": 60000,\n    \"max\": 90000\n  },\n  \"experianceLevel\": \"mid\",\n  \"openRoles\": 2,\n  \"createdBy\": \"{{userId}}\",\n  \"applicationDeadline\": \"2026-12-31T00:00:00.000Z\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
