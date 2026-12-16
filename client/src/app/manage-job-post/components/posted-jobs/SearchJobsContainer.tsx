@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Input, Button } from '@/components/ui';
-import { useAllJobsContext } from '../../pages/PostedJobs';
+import { useAllJobsContext } from '../../context/allJobsContext';
 import { Form, useSubmit } from 'react-router-dom';
 import { useDebounce } from '@/hooks';
 import { UserJobSearchParams } from '@/lib/types/job';
@@ -52,38 +52,48 @@ const styles: StylesConfig<SelectOption> = {
   }),
 };
 
+const jobTypesOptions: SelectOption[] = [
+  { value: 'all', label: 'ALL' },
+  ...Object.values(constants.JOB_TYPE).map((value) => ({
+    value,
+    label: value.toUpperCase(),
+  })),
+];
+
+const sortingOptions: SelectOption[] = Object.values(constants.JOB_SORT_BY).map(
+  (value) => ({
+    value,
+    label: value.toUpperCase(),
+  })
+);
+
 export default function SearchJobsContainer() {
   const submit = useSubmit();
   const { searchValues } = useAllJobsContext();
-  const { search, jobType, sort } = searchValues;
+  const { search = '', jobType = 'all', sort = 'newest' } = searchValues ?? {};
+
   const [formObject, setFormObject] = useState<UserJobSearchParams>({
-    search: search,
-    jobType: jobType || 'all',
-    sort: sort || 'newest',
+    search,
+    jobType,
+    sort,
   });
   const debounce = useDebounce(500);
 
-  const jobTypesOptions: SelectOption[] = Object.values(constants.JOB_TYPE).map(
-    (value) => ({
-      value: value,
-      label: value.toUpperCase(),
-    })
-  );
+  useEffect(() => {
+    setFormObject({
+      search: searchValues?.search || '',
+      jobType: searchValues?.jobType || 'all',
+      sort: searchValues?.sort || 'newest',
+    });
+  }, [searchValues]);
 
-  const sortingOptions: SelectOption[] = Object.values(
-    constants.JOB_SORT_BY
-  ).map((value) => ({
-    value: value,
-    label: value.toUpperCase(),
-  }));
-
-  function handleChange(value: string, key: string) {
+  function handleChange(value: string, key: keyof UserJobSearchParams) {
     const newFormObject = { ...formObject, [key]: value };
     setFormObject(newFormObject);
     submit(newFormObject);
   }
 
-  function handleClick() {
+  function handleReset() {
     const defaults = {
       search: '',
       jobType: 'all',
@@ -103,23 +113,29 @@ export default function SearchJobsContainer() {
             type='search'
             name='search'
             onChange={(e) => {
-              setFormObject((prev) => ({ ...prev, search: e.target.value }));
-              debounce(() => submit(e.target.form));
+              const value = e.target.value;
+              const form = e.target.form;
+              setFormObject((prev) => ({ ...prev, search: value }));
+              debounce(() => {
+                if (form) submit(form);
+              });
             }}
-            value={formObject.search}
+            value={formObject.search ?? ''}
           />
           <div>
             <label className='block text-sm font-medium text-muted mb-1.5'>
               Job Type
             </label>
             <Select<SelectOption>
-              value={jobTypesOptions.find(
-                (option) => option.value === formObject.jobType
-              )}
+              value={
+                jobTypesOptions.find(
+                  (option) => option.value === formObject.jobType
+                ) ?? jobTypesOptions[0]
+              }
               placeholder='Select Job Type'
               options={jobTypesOptions}
               onChange={(option: SelectOption | null) =>
-                handleChange(option?.value || '', 'jobType')
+                handleChange(option?.value || 'all', 'jobType')
               }
               styles={styles}
             />
@@ -129,13 +145,15 @@ export default function SearchJobsContainer() {
               Sort By
             </label>
             <Select<SelectOption>
-              value={sortingOptions.find(
-                (option) => option.value === formObject.sort
-              )}
+              value={
+                sortingOptions.find(
+                  (option) => option.value === formObject.sort
+                ) ?? sortingOptions[0]
+              }
               placeholder='Sort By'
               options={sortingOptions}
               onChange={(option: SelectOption | null) =>
-                handleChange(option?.value || '', 'sort')
+                handleChange(option?.value || 'newest', 'sort')
               }
               styles={styles}
             />
@@ -146,7 +164,7 @@ export default function SearchJobsContainer() {
               type='button'
               category='outlined'
               classname='w-full py-2.5 rounded-lg text-sm font-semibold'
-              onClick={handleClick}
+              onClick={handleReset}
             >
               Reset Filters
             </Button>

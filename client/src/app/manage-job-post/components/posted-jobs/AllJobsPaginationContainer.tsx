@@ -1,12 +1,16 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAllJobsContext } from '../../pages/PostedJobs';
+import { useAllJobsContext } from '../../context/allJobsContext';
 import { Pagination } from '@/components/ui';
 
 export default function AllJobsPaginationContainer() {
   const { data } = useAllJobsContext();
-  const { pagination } = data.data;
+  const pagination = data?.data?.pagination;
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+
+  if (!pagination || pagination.totalPages <= 1) {
+    return null;
+  }
 
   function handlePageChange(pageNumber: number) {
     const query = new URLSearchParams(search);

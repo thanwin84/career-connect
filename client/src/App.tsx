@@ -14,20 +14,21 @@ import NotFound from './pages/NotFound';
 import VerifyEmail from './pages/VerifyEmail';
 import { useNotification } from './app/notifications/hooks/useNotification';
 
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
+      {HomeRoutes}
+      {DashboardRoutes}
+      {PostJobsRoutes}
+      <Route path='/email-verify' element={<VerifyEmail />} />
+      <Route path='/test' element={<Test />} />
+      <Route path='*' element={<NotFound />} />
+    </>
+  )
+);
+
 function App() {
   useNotification();
-  const router = createBrowserRouter(
-    createRoutesFromElements(
-      <>
-        {HomeRoutes}
-        {DashboardRoutes}
-        {PostJobsRoutes}
-        <Route path="/email-verify" element={<VerifyEmail />} />
-        <Route path="/test" element={<Test />} />
-        <Route path="*" element={<NotFound />} />
-      </>
-    )
-  );
 
   return (
     <>

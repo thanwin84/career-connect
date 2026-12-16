@@ -1,11 +1,16 @@
-import { useAllJobsContext } from '../../pages/PostedJobs';
+import { useAllJobsContext } from '../../context/allJobsContext';
 import AllJobsPaginationContainer from './AllJobsPaginationContainer';
 import EmptyJobPage from './EmptyJobPage';
 import JobCard from './JobCard';
 
 export default function JobsContainer() {
   const { data } = useAllJobsContext();
-  const { jobs, pagination } = data.data;
+  const jobs = data?.data?.jobs ?? [];
+  const pagination = data?.data?.pagination ?? {
+    totalPages: 0,
+    currentPage: 1,
+    totalItems: 0,
+  };
 
   if (jobs.length === 0) {
     return <EmptyJobPage />;
