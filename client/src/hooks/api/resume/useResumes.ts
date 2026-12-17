@@ -9,10 +9,15 @@ import {
   duplicateResumeRequest,
   getResumeByIdRequest,
   getResumesRequest,
+  importResumeRequest,
   updateResumeRequest,
   uploadResumePhotoRequest,
 } from '@/lib/api/resume';
-import { CreateResumePayload, UpdateResumePayload } from '@/lib/types';
+import {
+  CreateResumePayload,
+  ImportResumePayload,
+  UpdateResumePayload,
+} from '@/lib/types';
 
 export const RESUMES_QUERY_KEY = ['resumes'] as const;
 export const resumeQueryKey = (resumeId: string) =>
@@ -150,6 +155,32 @@ export const useDeleteResumePhoto = () => {
     },
     onError: (error) => {
       toast.error(extractErrorMessage(error, 'Failed to remove photo'));
+    },
+  });
+};
+
+export const useImportResume = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ImportResumePayload) => importResumeRequest(payload),
+    onSuccess: (res) => {
+      const { resume, parseSummary } = res.data;
+      queryClient.invalidateQueries({ queryKey: RESUMES_QUERY_KEY });
+      queryClient.setQueryData(resumeQueryKey(resume.id), resume);
+
+      const count = parseSummary.extractedSections.length;
+      if (count > 0) {
+        toast.success(
+          `Resume imported (${count} ${count === 1 ? 'section' : 'sections'} extracted). Review and edit below.`
+        );
+      } else {
+        toast.info(
+          'Resume imported with limited text. Please review and complete your details.'
+        );
+      }
+    },
+    onError: (error) => {
+      toast.error(extractErrorMessage(error, 'Failed to import resume'));
     },
   });
 };

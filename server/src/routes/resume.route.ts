@@ -6,17 +6,25 @@ import {
   duplicateResume,
   getMyResumes,
   getResumeById,
+  importResume,
   updateResume,
   uploadResumePhoto,
 } from '../controllers/resume.controller';
 import { authenticateUser } from '../middleware/auth.middleware';
-import { uploadResumePhoto as uploadResumePhotoMiddleware } from '../middleware/multer.middleware';
+import {
+  uploadResumeDocument,
+  uploadResumePhoto as uploadResumePhotoMiddleware,
+} from '../middleware/multer.middleware';
 
 const resumeRouter = Router();
 
 resumeRouter.use(authenticateUser);
 
 resumeRouter.route('/').get(getMyResumes).post(createResume);
+
+resumeRouter
+  .route('/import')
+  .post(uploadResumeDocument.single('file'), importResume);
 
 resumeRouter
   .route('/:resumeId')

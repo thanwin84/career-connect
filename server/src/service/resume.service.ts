@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import crypto from 'crypto';
+import path from 'path';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma';
 import {
@@ -11,6 +12,7 @@ import {
   DEFAULT_SECTION_ORDER,
   getDefaultThemeConfig,
   getEmptyResumeContent,
+  RESUME_TEMPLATES,
   resumeContentSchema,
   ResumeContent,
   ResumeTemplateId,
@@ -21,6 +23,10 @@ import {
 import { validId } from '../utils';
 import { deleteAsset, uploadOnCloudinary } from '../utils/cloudinary';
 import { formatResumeResponse } from '../utils/format';
+import {
+  extractResumeDocument,
+  parseResumeTextToContent,
+} from '../utils/resumeParser';
 
 export type ResumeSnapshot = {
   resumeId: string;
@@ -456,4 +462,74 @@ export const deleteResumePhotoService = async (
   }
 
   return formatResumeResponse(updated);
+};
+
+export const importResumeService = async (
+  userId: string,
+  file: Express.Multer.File,
+  options?: { title?: string; templateId?: string }
+) => {
+  validId('userId').parse(userId);
+
+  if (!file?.buffer) {
+    throw new BadRequestError('A PDF or DOCX resume file is required');
+  }
+
+  const templateId: ResumeTemplateId =
+    options?.templateId &&
+    (RESUME_TEMPLATES as readonly string[]).includes(options.templateId)
+      ? (options.templateId as ResumeTemplateId)
+      : 'traditional_bd';
+
+  const { text: rawText, headerLinks } = await extractResumeDocument(
+    file.buffer,
+    file.mimetype,
+    file.originalname
+  );
+
+  const { content, parseSummary } = parseResumeTextToContent(
+    rawText,
+    templateId,
+    headerLinks
+  );
+
+  const baseFileName = path
+    .basename(file.originalname || 'Imported Resume', path.extname(file.originalname || ''))
+    .replace(/[_-]+/g, ' ')
+    .trim();
+
+  const title =
+    options?.title?.trim() ||
+    (content.personalInfo.fullName
+      ? `${content.personalInfo.fullName} - Imported Resume`
+      : baseFileName || 'Imported Resume');
+
+  const themeConfig = getDefaultThemeConfig(templateId);
+  const existingCount = await prisma.resume.count({ where: { userId } });
+  const shouldBeDefault = existingCount === 0;
+
+  const sectionOrder = [
+    ...DEFAULT_SECTION_ORDER,
+    ...content.customSections.map((sec) => `custom:${sec.id}`),
+  ];
+
+  const created = await prisma.resume.create({
+    data: {
+      userId,
+      title: title.slice(0, 120),
+      templateId,
+      themeConfig: themeConfig as unknown as Prisma.InputJsonValue,
+      sectionOrder,
+      hiddenSections: [],
+      photoUrl: null,
+      photoPublicId: null,
+      content: content as unknown as Prisma.InputJsonValue,
+      isDefault: shouldBeDefault,
+    },
+  });
+
+  return {
+    resume: formatResumeResponse(created),
+    parseSummary,
+  };
 };

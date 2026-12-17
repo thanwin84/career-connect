@@ -55,4 +55,32 @@ export const uploadResumePhoto = multer({
   },
 });
 
+const ALLOWED_RESUME_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
+const ALLOWED_RESUME_EXTENSIONS = new Set(['.pdf', '.docx']);
+
+export const uploadResumeDocument = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const validMime = ALLOWED_RESUME_MIME_TYPES.has(file.mimetype);
+    const validExt = ALLOWED_RESUME_EXTENSIONS.has(ext);
+    if (!validMime && !validExt) {
+      cb(
+        new BadRequestError(
+          'Only PDF (.pdf) and Word (.docx) resume files are supported'
+        )
+      );
+      return;
+    }
+    cb(null, true);
+  },
+});
+
 export default upload;

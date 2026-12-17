@@ -414,4 +414,77 @@ describe('Resumes API & Job Application Snapshot (integration)', () => {
       'Nadia Islam'
     );
   });
+
+  it('imports a text-based PDF resume into a structured editable Resume and rejects invalid files', async () => {
+    const { cookies } = await registerAndLogin({
+      firstName: 'Imran',
+      lastName: 'Khan',
+      email: 'imran@test.com',
+      role: 'user',
+    });
+
+    // Reject unsupported file type
+    const txtRes = await request(app)
+      .post('/api/v1/resumes/import')
+      .set('Cookie', cookies)
+      .attach('file', Buffer.from('plain text resume'), {
+        filename: 'resume.txt',
+        contentType: 'text/plain',
+      });
+    expect(txtRes.status).toBe(400);
+
+    // Build a valid minimal single-page PDF containing readable text
+    const pdfLines = [
+      'Imran Khan',
+      'imran.khan@example.com',
+      'Summary',
+      'Backend engineer with Node.js and PostgreSQL expertise.',
+      'Skills',
+      'Technical Skills: Node.js, TypeScript, Prisma',
+    ];
+    const streamBody =
+      'BT\n/F1 12 Tf\n50 750 Td\n16 TL\n' +
+      pdfLines.map((l) => `(${l}) Tj T*`).join('\n') +
+      '\nET';
+    const objects = [
+      '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
+      `4 0 obj\n<< /Length ${Buffer.byteLength(streamBody)} >>\nstream\n${streamBody}\nendstream\nendobj\n`,
+      '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    ];
+    let pdfStr = '%PDF-1.4\n';
+    const offsets: number[] = [0];
+    for (const obj of objects) {
+      offsets.push(Buffer.byteLength(pdfStr));
+      pdfStr += obj;
+    }
+    const xrefStart = Buffer.byteLength(pdfStr);
+    pdfStr += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i < offsets.length; i++) {
+      pdfStr += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdfStr += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+    const importRes = await request(app)
+      .post('/api/v1/resumes/import')
+      .set('Cookie', cookies)
+      .field('templateId', 'modern_pro')
+      .attach('file', Buffer.from(pdfStr, 'utf-8'), {
+        filename: 'Imran_Khan_CV.pdf',
+        contentType: 'application/pdf',
+      });
+
+    expect(importRes.status).toBe(201);
+    const { resume, parseSummary } = importRes.body.data;
+    expect(resume.templateId).toBe('modern_pro');
+    expect(resume.content.personalInfo.fullName).toBe('Imran Khan');
+    expect(resume.content.personalInfo.email).toBe('imran.khan@example.com');
+    expect(resume.content.skills.technical).toEqual(
+      expect.arrayContaining(['Node.js', 'TypeScript', 'Prisma'])
+    );
+    expect(parseSummary.extractedSections).toEqual(
+      expect.arrayContaining(['Personal Information', 'Summary', 'Skills'])
+    );
+  });
 });

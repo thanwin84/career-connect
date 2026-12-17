@@ -181,8 +181,23 @@ export type UpdateResumePayload = {
   isDefault?: boolean;
 };
 
+export type ResumeParseSummary = {
+  extractedSections: string[];
+  warnings: string[];
+};
+
+export type ImportResumePayload = {
+  file: File;
+  title?: string;
+  templateId?: ResumeTemplateId;
+};
+
 export type GetResumesResponse = BaseApiReponse<{ resumes: Resume[] }>;
 export type GetResumeResponse = BaseApiReponse<{ resume: Resume }>;
+export type ImportResumeResponse = BaseApiReponse<{
+  resume: Resume;
+  parseSummary: ResumeParseSummary;
+}>;
 
 export const BUILTIN_SECTION_META: Record<
   string,

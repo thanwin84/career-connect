@@ -13,6 +13,7 @@ import {
   FiPlus,
   FiStar,
   FiTrash2,
+  FiUpload,
   FiUserCheck,
   FiX,
 } from 'react-icons/fi';
@@ -31,6 +32,7 @@ import {
 } from '@/hooks/api/resume/useResumes';
 import ResumeTemplateRenderer from '@/features/resumes/components/templates/ResumeTemplateRenderer';
 import ResumePreviewModal from '@/features/resumes/components/preview/ResumePreviewModal';
+import UploadResumeModal from '@/features/resumes/components/UploadResumeModal';
 import { getTemplateBadgeLabel } from '@/features/resumes/utils/resumeHelpers';
 
 export default function ResumeDashboard() {
@@ -42,6 +44,7 @@ export default function ResumeDashboard() {
   const deleteMutation = useDeleteResume();
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [createSource, setCreateSource] = useState<'profile' | 'blank'>(
     'profile'
   );
@@ -141,6 +144,14 @@ export default function ResumeDashboard() {
           </button>
           <button
             type="button"
+            onClick={() => setUploadModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors"
+          >
+            <FiUpload className="w-4 h-4" />
+            Upload Resume
+          </button>
+          <button
+            type="button"
             onClick={() => openCreateModal('blank')}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors"
           >
@@ -188,6 +199,14 @@ export default function ResumeDashboard() {
             >
               <FiUserCheck className="w-4 h-4" />
               Use My Profile Information
+            </button>
+            <button
+              type="button"
+              onClick={() => setUploadModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors"
+            >
+              <FiUpload className="w-4 h-4" />
+              Upload Existing Resume
             </button>
             <button
               type="button"
@@ -539,6 +558,13 @@ export default function ResumeDashboard() {
           </div>
         </div>
       )}
+
+      {/* Upload Existing Resume Modal */}
+      <UploadResumeModal
+        open={uploadModalOpen}
+        onClose={() => setUploadModalOpen(false)}
+        onSuccess={(resume) => navigate(`/resume-builder/${resume.id}/edit`)}
+      />
 
       {/* Full Preview Modal */}
       <ResumePreviewModal

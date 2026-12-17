@@ -4,6 +4,8 @@ import {
   CreateResumePayload,
   GetResumeResponse,
   GetResumesResponse,
+  ImportResumePayload,
+  ImportResumeResponse,
   UpdateResumePayload,
 } from '@/lib/types';
 
@@ -54,3 +56,21 @@ export const deleteResumePhotoRequest = (
   resumeId: string
 ): Promise<GetResumeResponse> =>
   customFetch.delete(`/resumes/${resumeId}/photo`);
+
+export const importResumeRequest = ({
+  file,
+  title,
+  templateId,
+}: ImportResumePayload): Promise<ImportResumeResponse> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (title) {
+    formData.append('title', title);
+  }
+  if (templateId) {
+    formData.append('templateId', templateId);
+  }
+  return customFetch.post('/resumes/import', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+};

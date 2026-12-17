@@ -9,6 +9,7 @@ import {
   duplicateResumeService,
   getMyResumesService,
   getResumeByIdService,
+  importResumeService,
   updateResumeService,
   uploadResumePhotoService,
 } from '../service/resume.service';
@@ -124,6 +125,31 @@ export const deleteResumePhoto = asyncHandler(
           statusCodes.OK,
           { resume },
           'Resume photo removed successfully'
+        )
+      );
+  }
+);
+
+export const importResume = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (!req.file) {
+      throw new BadRequestError('Please upload a PDF or DOCX resume file');
+    }
+    const { title, templateId } = req.body as {
+      title?: string;
+      templateId?: string;
+    };
+    const result = await importResumeService(req.user.userId, req.file, {
+      title,
+      templateId,
+    });
+    res
+      .status(statusCodes.CREATED)
+      .json(
+        new ApiResponse(
+          statusCodes.CREATED,
+          result,
+          'Resume imported successfully'
         )
       );
   }
