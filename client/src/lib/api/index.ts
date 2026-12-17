@@ -12,3 +12,4 @@ export * from './notification';
 export * from './setting';
 export * from './auth';
 export * from './job';
+export * from './resume';

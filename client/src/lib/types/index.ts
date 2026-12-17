@@ -52,3 +52,4 @@ export * from './job';
 export * from './jobApplication';
 export * from './user';
 export * from './notification';
+export * from './resume';
