@@ -29,6 +29,7 @@ export const jobApplicationSchema = z.object({
   ...DateMixin.shape,
   candidateId: validId('candidateId'),
   jobId: validId('jobId'),
+  resumeId: validId('resumeId').optional(),
   status: statusSchema.status,
   statusHistory: z.array(jobStatusSchema).optional(),
   interviewDate: z.string().optional(),

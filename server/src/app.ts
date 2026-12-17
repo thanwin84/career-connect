@@ -14,8 +14,8 @@ if (appConfig.NODE_ENV === 'development') {
 }
 
 // Parse incoming JSON and URL-encoded requests
-app.use(express.json());
-app.use(express.urlencoded({ extended: true, limit: '16kb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
 app.use(cors(corsOptions));
 

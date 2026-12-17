@@ -200,3 +200,11 @@ export const formatNotificationResponse = (notification: any) => {
     _id: notification.id ?? notification._id,
   };
 };
+
+export const formatResumeResponse = (resume: any) => {
+  if (!resume) return resume;
+  return {
+    ...resume,
+    _id: resume.id ?? resume._id,
+  };
+};

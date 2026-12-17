@@ -44,6 +44,12 @@ enum NotificationStatus {
   unread
 }
 
+enum ResumeTemplate {
+  traditional_bd
+  modern_pro
+  ats_friendly
+}
+
 model Location {
   id             String    @id @default(uuid())
   city           String
@@ -90,6 +96,7 @@ model User {
   applications     JobApplication[]   @relation("CandidateApplications")
   statusUpdates    JobStatusHistory[] @relation("StatusUpdater")
   notifications    Notification[]
+  resumes          Resume[]
 }
 
 model EducationRecord {
@@ -193,9 +200,35 @@ model JobApplication {
   jobId String
   job   Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
+  resumeId       String?
+  resume         Resume? @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  resumeSnapshot Json?
+
   statusHistory JobStatusHistory[]
 
   @@unique([candidateId, jobId])
+}
+
+model Resume {
+  id             String         @id @default(uuid())
+  title          String         @default("Untitled Resume")
+  templateId     ResumeTemplate @default(traditional_bd)
+  themeConfig    Json
+  sectionOrder   String[]
+  hiddenSections String[]
+  photoUrl       String?
+  photoPublicId  String?
+  content        Json
+  isDefault      Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  applications JobApplication[]
+
+  @@index([userId, updatedAt])
 }
 
 model JobStatusHistory {

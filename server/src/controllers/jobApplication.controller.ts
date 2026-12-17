@@ -19,12 +19,13 @@ import { Job_Update_Notification } from '../types/shared';
 import { emitToUser } from '../socket';
 
 const apply = asyncHandler(async (req: Request, res: Response) => {
-  const { jobId, id } = req.body;
+  const { jobId, id, resumeId } = req.body;
 
   const newApplication = await createJobApplicationService({
     userId: req.user.userId as string,
     jobId: jobId as string,
     id: id,
+    resumeId: resumeId as string | undefined,
   });
 
   res

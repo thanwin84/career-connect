@@ -1,16 +1,58 @@
-import multer from "multer";
+import fs from 'fs';
+import path from 'path';
+import multer from 'multer';
+import { BadRequestError } from '../errors/customErrors';
+
+const uploadDir = path.resolve(process.cwd(), 'public/uploads');
+
+const ensureUploadDir = () => {
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+};
 
 const storage = multer.diskStorage({
-    destination: function(req, file, cb){
-        cb(null, "./public/uploads")
-    },
-    filename: function (req, file, cb){
-        cb(null, file.originalname)
+  destination: function (_req, _file, cb) {
+    ensureUploadDir();
+    cb(null, uploadDir);
+  },
+  filename: function (_req, file, cb) {
+    const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
+    const safeBase = path
+      .basename(file.originalname || 'upload', ext)
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 40);
+    cb(null, `${Date.now()}-${Math.round(Math.random() * 1e6)}-${safeBase}${ext}`);
+  },
+});
+
+const upload = multer({
+  storage,
+});
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+export const uploadResumePhoto = multer({
+  storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB
+  },
+  fileFilter: (_req, file, cb) => {
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
+      cb(
+        new BadRequestError(
+          'Only JPEG, PNG, and WebP images are allowed for resume photos'
+        )
+      );
+      return;
     }
-})
+    cb(null, true);
+  },
+});
 
-const  upload = multer({
-    storage: storage
-})
-
-export default upload
+export default upload;

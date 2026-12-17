@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { Prisma } from '@prisma/client';
 import { BadRequestError, NotFoundError } from '../errors/customErrors';
 import { prisma } from '../db/prisma';
 import { JobStatus, Pagination } from '../types';
@@ -7,6 +8,7 @@ import { formatJobApplicationResponse, formatMonth } from '../utils/format';
 import { emitToUser } from '../socket';
 import { jobApplicationSchema } from '../schemas/jobApplicationSchema';
 import { validId } from '../utils';
+import { buildResumeSnapshot } from './resume.service';
 
 const applicationInclude = {
   candidate: {
@@ -218,16 +220,21 @@ type CreateJobApplicationService = {
   userId: string;
   jobId: string;
   id?: string;
+  resumeId?: string;
 };
 
 export const createJobApplicationService = async ({
   userId,
   jobId,
   id,
+  resumeId,
 }: CreateJobApplicationService) => {
   jobApplicationSchema.pick({ jobId: true }).parse({ jobId });
   if (id) {
     validId('id').parse(id);
+  }
+  if (resumeId) {
+    validId('resumeId').parse(resumeId);
   }
 
   return await prisma.$transaction(async (tx) => {
@@ -248,11 +255,24 @@ export const createJobApplicationService = async ({
       throw new NotFoundError(`Job with id ${jobId} not found`);
     }
 
+    let resumeSnapshot: Prisma.InputJsonValue | undefined;
+    if (resumeId) {
+      const resume = await tx.resume.findFirst({
+        where: { id: resumeId, userId },
+      });
+      if (!resume) {
+        throw new NotFoundError(`Resume with id ${resumeId} not found`);
+      }
+      resumeSnapshot = buildResumeSnapshot(resume) as unknown as Prisma.InputJsonValue;
+    }
+
     const newApplication = await tx.jobApplication.create({
       data: {
         ...(id ? { id } : {}),
         candidateId: userId,
         jobId,
+        ...(resumeId ? { resumeId } : {}),
+        ...(resumeSnapshot ? { resumeSnapshot } : {}),
         status: 'applied',
         statusHistory: {
           create: {
