@@ -1,19 +1,29 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LovedIcon, LoveIcon } from '@/assets/icons/Icons';
 import { BackButton, Button } from '@/components/ui';
 import RichTextContent from '@/components/ui/RichTextContent';
 import { useCreateJobApplication } from '@/hooks/api';
+import { fetchAppliedJobIdListRequest } from '@/lib/api';
+import { useUserStore } from '@/lib/store/userStore';
 import { Job } from '@/lib/types';
-import ObjectID from 'bson-objectid';
-import { useForm } from 'react-hook-form';
 import { useFindJobsContext } from '../pages/FindJobs';
+import ApplyWithResumeModal from './ApplyWithResumeModal';
 
 type Props = {
   className?: string;
 };
 
 export default function JobDetails({ className }: Props) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const user = useUserStore((s) => s.user);
   const { currentJobDetails, toggleOpenDetails } = useFindJobsContext();
+  const [applyModalOpen, setApplyModalOpen] = useState(false);
+
   const {
+    _id: jobId,
     company,
     position,
     description,
@@ -22,19 +32,47 @@ export default function JobDetails({ className }: Props) {
     salary,
     experianceLevel,
   } = currentJobDetails as Job;
-  const loved = false;
-  // TODO: Fix mark applied on job card
-  const isApplied = false;
-  const { handleSubmit } = useForm();
-  const { createJobApplication, isPending, isSuccess } =
-    useCreateJobApplication();
 
-  function onHandleSubmit() {
-    createJobApplication({
-      id: new ObjectID().toHexString(),
-      jobId: currentJobDetails?._id as string,
-    });
-  }
+  const loved = false;
+
+  const { data: appliedIds = [] } = useQuery({
+    queryKey: ['appliedJobIds'],
+    queryFn: async () => {
+      const res = await fetchAppliedJobIdListRequest();
+      return res.data?.ids ?? [];
+    },
+    enabled: Boolean(user?._id),
+  });
+
+  const { createJobApplication, isPending } = useCreateJobApplication();
+  const [justAppliedJobIds, setJustAppliedJobIds] = useState<string[]>([]);
+
+  const isApplied =
+    appliedIds.includes(jobId) || justAppliedJobIds.includes(jobId);
+
+  const handleOpenApply = () => {
+    if (!user?._id) {
+      navigate('/login');
+      return;
+    }
+    setApplyModalOpen(true);
+  };
+
+  const handleConfirmApply = async (resumeId?: string) => {
+    try {
+      await createJobApplication({
+        jobId,
+        ...(resumeId ? { resumeId } : {}),
+      });
+      setJustAppliedJobIds((prev) =>
+        prev.includes(jobId) ? prev : [...prev, jobId]
+      );
+      queryClient.invalidateQueries({ queryKey: ['appliedJobIds'] });
+      setApplyModalOpen(false);
+    } catch {
+      // Error toast is handled inside useCreateJobApplication
+    }
+  };
 
   return (
     <section
@@ -64,34 +102,43 @@ export default function JobDetails({ className }: Props) {
       </div>
       <DetailsInfo description={description} />
       <div className='flex gap-6 justify-center mt-4'>
-        {isSuccess || isApplied ? (
-          <span className='px-6 py-2 border bg-green-300 text-green-900'>
+        {isApplied ? (
+          <span className='px-6 py-2 rounded-lg border border-emerald-500/40 bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-semibold text-sm'>
             Applied
           </span>
         ) : (
-          <form onSubmit={handleSubmit(onHandleSubmit)}>
-            <Button
-              category='success'
-              classname=''
-              type='submit'
-              loading={isPending}
-            >
-              Apply Now
-            </Button>
-          </form>
+          <Button
+            category='success'
+            classname=''
+            type='button'
+            onClick={handleOpenApply}
+            loading={isPending}
+          >
+            Apply Now
+          </Button>
         )}
 
         <span className='text-2xl text-red-500 my-auto'>
           {loved ? <LovedIcon /> : <LoveIcon />}
         </span>
       </div>
+
+      <ApplyWithResumeModal
+        isOpen={applyModalOpen}
+        onClose={() => setApplyModalOpen(false)}
+        job={currentJobDetails as Job}
+        isSubmitting={isPending}
+        onConfirmApply={handleConfirmApply}
+      />
     </section>
   );
 }
+
 type JobInfoType = {
   title: string;
   description: string;
 };
+
 function JobInfo({ title, description }: JobInfoType) {
   return (
     <div className='flex flex-col gap-1'>

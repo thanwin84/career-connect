@@ -1,4 +1,4 @@
-import { BaseApiReponse, Pagination, User } from '.';
+import { BaseApiReponse, Pagination, ResumeSnapshot, User } from '.';
 import { constants } from '../../config/appConfig';
 import { JobStatus, Job } from './job';
 
@@ -22,6 +22,8 @@ export type JobApplication = {
   company: string;
   candidate: Public_User;
   notes?: string;
+  resumeId?: string | null;
+  resumeSnapshot?: ResumeSnapshot | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -29,6 +31,7 @@ export type JobApplication = {
 export type CreateJobApplicationType = {
   id?: string;
   jobId: string;
+  resumeId?: string;
 };
 export type UpdateJobApplication = {
   applicationId: string;

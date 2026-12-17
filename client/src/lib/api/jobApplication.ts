@@ -15,7 +15,7 @@ const updateJobApplicationStatus = ({
 }: UpdateJobApplication) =>
   customFetch.patch(`/job-applications/${applicationId}`, data);
 
-const getAppliedIdListRequest: Promise<GetJAppliedJobIdListResponse> =
+const fetchAppliedJobIdListRequest = (): Promise<GetJAppliedJobIdListResponse> =>
   customFetch.get('/job-applications/applied');
 
 export const getJobApplicationListRequest = (
@@ -26,5 +26,5 @@ export const getJobApplicationListRequest = (
 export {
   createJobApplicationRequest,
   updateJobApplicationStatus,
-  getAppliedIdListRequest,
+  fetchAppliedJobIdListRequest,
 };

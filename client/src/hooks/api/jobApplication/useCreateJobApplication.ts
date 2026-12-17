@@ -14,8 +14,8 @@ export const useCreateJobApplication = () => {
     onSuccess: () => {
       toast.success("You've applied successfully");
     },
-    onError: (error: any) => {
-      console.log(error);
+    onError: (error: { message?: string }) => {
+      toast.error(error?.message || 'Failed to submit application');
     },
   });
   return {
