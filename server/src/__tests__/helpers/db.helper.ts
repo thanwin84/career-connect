@@ -19,6 +19,7 @@ export const resetDatabase = async () => {
   await prisma.notification.deleteMany();
   await prisma.jobStatusHistory.deleteMany();
   await prisma.jobApplication.deleteMany();
+  await prisma.resume.deleteMany();
   await prisma.job.deleteMany();
   await prisma.companyRole.deleteMany();
   await prisma.company.deleteMany();
