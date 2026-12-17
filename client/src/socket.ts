@@ -1,10 +1,34 @@
-import { io } from 'socket.io-client';
+'use client';
 
-const socket = io(import.meta.env.VITE_BACkEND_URL, {
-  withCredentials: true,
-  reconnection: true,
-  reconnectionAttempts: 10,
-  reconnectionDelay: 200,
-});
+import { io, Socket } from 'socket.io-client';
+
+const backendUrl =
+  process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5100';
+
+let socketInstance: Socket | null = null;
+
+export const getSocket = (): Socket | null => {
+  if (typeof window === 'undefined') return null;
+  if (!socketInstance) {
+    socketInstance = io(backendUrl, {
+      withCredentials: true,
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 200,
+    });
+  }
+  return socketInstance;
+};
+
+// Proxy-style default export for backwards compatibility with existing callers
+const socket =
+  typeof window !== 'undefined'
+    ? getSocket()!
+    : ({
+        on: () => {},
+        off: () => {},
+        emit: () => {},
+        listeners: () => [],
+      } as unknown as Socket);
 
 export default socket;

@@ -1,5 +1,7 @@
+'use client';
+
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@/lib/navigation';
 import { useMyJobStore } from '@/lib/store/MyJobsStore';
 import { JobStatus } from '@/lib/types';
 import { getMyApplicationRequest } from '@/lib/api/job';

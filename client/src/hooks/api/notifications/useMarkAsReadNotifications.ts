@@ -1,3 +1,5 @@
+'use client';
+
 import useMutation from '@/hooks/useMutation';
 import { markAsReadRequest } from '@/lib/api';
 

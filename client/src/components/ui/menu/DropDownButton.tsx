@@ -1,3 +1,5 @@
+'use client';
+
 import { FaCaretDown } from 'react-icons/fa';
 import UserIcon from '../UserIcon';
 import { useUserStore } from '../../../lib/store/userStore';

@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation } from '@/hooks';
 import { deleteEducationRecordRequest } from '@/lib/api';
 import { useProfileStore } from '@/lib/store/ProfileStore';

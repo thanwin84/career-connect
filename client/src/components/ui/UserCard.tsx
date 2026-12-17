@@ -1,3 +1,5 @@
+'use client';
+
 import { RxAvatar } from 'react-icons/rx';
 import { Public_User } from '@/lib/types';
 type Props = {

@@ -1,6 +1,8 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+'use client';
 
-const privatePaths = ['/dashboard', '/posted-jobs'];
+import { useLocation, useNavigate } from '@/lib/navigation';
+
+const privatePaths = ['/dashboard', '/post-jobs', '/posted-jobs'];
 
 export const usePostLogoutRedirect = () => {
   const navigate = useNavigate();

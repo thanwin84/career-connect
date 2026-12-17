@@ -1,3 +1,5 @@
+'use client';
+
 import { forwardRef, SelectHTMLAttributes, useId } from 'react';
 import FormError from './FormError';
 import Label from './Label';

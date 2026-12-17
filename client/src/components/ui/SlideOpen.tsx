@@ -1,3 +1,5 @@
+'use client';
+
 import { ReactNode, useEffect } from 'react';
 
 type Position = 'right' | 'left' | 'bottom';

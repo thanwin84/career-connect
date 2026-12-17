@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation } from '@/hooks';
 import { registerUserRequest } from '@/lib/api';
 import { toast } from 'react-toastify';

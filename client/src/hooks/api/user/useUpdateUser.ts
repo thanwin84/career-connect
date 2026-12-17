@@ -1,6 +1,8 @@
+'use client';
+
 import { useMutation } from '@/hooks';
 import { updateUserRequest } from '@/lib/api';
-import { useParams } from 'react-router-dom';
+import { useParams } from '@/lib/navigation';
 import { toast } from 'react-toastify';
 
 export const useUpdateUser = () => {

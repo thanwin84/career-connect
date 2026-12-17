@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation } from '@/hooks';
 import { updateEducationRecordRequest } from '@/lib/api';
 import { EducationFormType } from '@/lib/schemas';

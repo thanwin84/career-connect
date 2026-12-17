@@ -1,3 +1,5 @@
+'use client';
+
 import useWindowScreenSize from './useWindowSreenSize';
 import useQuery from './useQuery';
 import useFilePreview from './useFilePreview';

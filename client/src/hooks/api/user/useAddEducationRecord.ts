@@ -1,7 +1,9 @@
+'use client';
+
 import { useMutation } from '@/hooks';
 import { addEducationRecordRequest } from '@/lib/api';
 import { EducationFormType } from '@/lib/schemas';
-import { useParams } from 'react-router-dom';
+import { useParams } from '@/lib/navigation';
 import { toast } from 'react-toastify';
 
 export const useAddEducationRecord = () => {

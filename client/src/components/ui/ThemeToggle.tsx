@@ -1,3 +1,5 @@
+'use client';
+
 import { BsFillSunFill, BsMoonFill } from 'react-icons/bs';
 import { useTheme } from '../../hooks/useTheme';
 

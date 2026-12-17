@@ -1,3 +1,5 @@
+'use client';
+
 import { HiChevronDoubleLeft, HiChevronDoubleRight } from 'react-icons/hi';
 import PageButton from './PageButton';
 

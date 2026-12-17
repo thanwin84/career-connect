@@ -1,3 +1,5 @@
+'use client';
+
 import { useSheetContext } from './Sheet';
 
 type Props = {

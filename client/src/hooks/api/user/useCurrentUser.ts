@@ -1,3 +1,5 @@
+'use client';
+
 import { getCurrentUserRequest } from '@/lib/api/user';
 import { useUserStore } from '@/lib/store/userStore';
 import { useQuery } from '@/hooks';

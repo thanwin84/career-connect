@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import { Link } from '@/lib/navigation';
 import { useLogout } from '../../../hooks/api/auth/useLogout';
 import { motion } from 'motion/react';
 import { useUserStore } from '@/lib/store/userStore';

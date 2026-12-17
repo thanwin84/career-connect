@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useEditor, EditorContent } from '@tiptap/react';

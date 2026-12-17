@@ -1,3 +1,5 @@
+'use client';
+
 import { Pagination } from '@/lib/types';
 import { useEffect, useState, useCallback, useRef } from 'react';
 

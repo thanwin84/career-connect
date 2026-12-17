@@ -1,3 +1,5 @@
+'use client';
+
 import useQuery from '@/hooks/useQuery';
 import { getUnreadNotificationCount } from '@/lib/api';
 import { useNotificationStore } from '@/lib/store';

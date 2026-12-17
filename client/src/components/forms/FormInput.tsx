@@ -1,3 +1,5 @@
+'use client';
+
 import { FieldErrors, useFormContext } from 'react-hook-form';
 import { Input } from '../ui';
 import { InputHTMLAttributes, ReactNode } from 'react';

@@ -1,3 +1,5 @@
+'use client';
+
 import { ReactNode } from "react";
 import { RxCross2 } from "react-icons/rx";
 

@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 type Breakpoints = {
   [key: string]: { min: number; max: number };

@@ -1,3 +1,5 @@
+'use client';
+
 import { ReactNode, useState } from 'react';
 type SortDirection = 'asc' | 'desc' | null;
 type TableHeaderProps = {

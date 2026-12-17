@@ -1,3 +1,5 @@
+'use client';
+
 import {
   useState,
   ChangeEvent,
@@ -123,8 +125,6 @@ export default function ComboBox({
     </ComboBoxContext.Provider>
   );
 }
-
-// eslint-disable-next-line react-refresh/only-export-components
 export const useComboContext = () => {
   const context = useContext(ComboBoxContext);
   if (!context) {

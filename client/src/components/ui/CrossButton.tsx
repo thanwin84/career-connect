@@ -1,3 +1,5 @@
+'use client';
+
 import { RxCross2 } from 'react-icons/rx';
 
 type Props = {

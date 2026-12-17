@@ -1,3 +1,5 @@
+'use client';
+
 import { toast } from 'react-toastify';
 import { createJobApplicationRequest } from '@/lib/api';
 import { useMutation } from '@/hooks';

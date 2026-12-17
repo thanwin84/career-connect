@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation } from '@/hooks';
 import { reEnterPasswordRequest } from '@/lib/api';
 import { toast } from 'react-toastify';

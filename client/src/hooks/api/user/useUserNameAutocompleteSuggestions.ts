@@ -1,3 +1,5 @@
+'use client';
+
 import useQuery from '@/hooks/useQuery';
 import { UserNameAutocompleteSuggestions } from '@/lib/types';
 import { customFetch } from '@/utils';

@@ -1,5 +1,7 @@
+'use client';
+
 import { useUserStore } from '@/lib/store/userStore';
-import { useParams } from 'react-router-dom';
+import { useParams } from '@/lib/navigation';
 
 type Props = {
   requiredPermissions: string[];

@@ -1,3 +1,5 @@
+'use client';
+
 import { FiEdit } from 'react-icons/fi'; // Import the Edit icon
 
 type Props = {

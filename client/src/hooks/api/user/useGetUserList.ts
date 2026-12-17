@@ -1,4 +1,6 @@
-import { useSearchParams } from 'react-router-dom';
+'use client';
+
+import { useSearchParams } from '@/lib/navigation';
 import { getUserListRequest } from '@/lib/api';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 

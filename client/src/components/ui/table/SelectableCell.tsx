@@ -1,3 +1,5 @@
+'use client';
+
 import { CheckedIcon, CheckIcon } from './icons';
 
 type Props = {

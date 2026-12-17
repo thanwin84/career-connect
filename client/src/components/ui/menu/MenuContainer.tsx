@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import DropDownButton from './DropDownButton';
 import DropDownList from './DropDownList';

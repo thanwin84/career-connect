@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation } from '@/hooks';
 import { toggleTwoStepAuthRequest } from '@/lib/api';
 import { useUserStore } from '@/lib/store/userStore';

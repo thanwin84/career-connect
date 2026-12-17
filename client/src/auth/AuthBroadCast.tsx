@@ -1,11 +1,10 @@
+'use client';
+
 import { useEffect } from 'react';
 
-type Props = {
-  className?: string;
-};
-
-export default function AuthBroadcast({}: Props) {
+export default function AuthBroadcast() {
   useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
     const broadcast = new BroadcastChannel('auth');
     broadcast.onmessage = (event: MessageEvent) => {
       if (event.data == 'logout') {

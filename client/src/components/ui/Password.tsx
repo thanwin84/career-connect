@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { FiEye, FiEyeOff, FiLock } from 'react-icons/fi';
 import FormInput from '../forms/FormInput';

@@ -1,7 +1,9 @@
+'use client';
+
 import useQuery from '@/hooks/useQuery';
 import { getUserByIdRequest } from '@/lib/api';
 import { useUserStore } from '@/lib/store/userStore';
-import { useParams } from 'react-router-dom';
+import { useParams } from '@/lib/navigation';
 
 export const useGetUserById = () => {
   const { userId } = useParams();

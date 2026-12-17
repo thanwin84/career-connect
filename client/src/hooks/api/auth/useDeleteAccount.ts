@@ -1,6 +1,8 @@
+'use client';
+
 import useMutation from '@/hooks/useMutation';
 import { deleteAccountRequest } from '@/lib/api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/navigation';
 import { toast } from 'react-toastify';
 
 export const useDeleteAccount = () => {

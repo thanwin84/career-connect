@@ -1,3 +1,5 @@
+'use client';
+
 import { ChangeEvent } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { CiCamera } from 'react-icons/ci';

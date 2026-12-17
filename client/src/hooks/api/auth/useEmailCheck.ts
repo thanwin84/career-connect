@@ -1,3 +1,5 @@
+'use client';
+
 import { useDebounce, useMutation } from '@/hooks';
 import { customFetch } from '@/utils';
 import { useEffect } from 'react';

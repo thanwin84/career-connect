@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation } from '@/hooks';
 import { updateJobApplicationStatus } from '@/lib/api';
 import { JobStatus } from '@/lib/types';

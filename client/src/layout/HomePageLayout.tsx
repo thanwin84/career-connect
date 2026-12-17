@@ -1,13 +1,14 @@
-import HomeNavbar from '@/app/homepage/components/navigation/HomeNavbar';
+'use client';
+
+import { ReactNode } from 'react';
+import HomeNavbar from '@/features/homepage/components/navigation/HomeNavbar';
 import { useCurrentUser } from '@/hooks/api';
 import { useUserStore } from '@/lib/store/userStore';
-import { Outlet } from 'react-router-dom';
 
-export default function HomePageLayout() {
+export default function HomePageLayout({ children }: { children?: ReactNode }) {
   const userStore = useUserStore();
   const isLoggedIn = userStore.isLoggedIn;
 
-  // Fetch current user data on load
   useCurrentUser();
 
   return (
@@ -17,9 +18,7 @@ export default function HomePageLayout() {
         isLoggedIn={isLoggedIn}
       />
 
-      <div className='pt-16 px-4 md:px-8'>
-        <Outlet />
-      </div>
+      <div className='pt-16 px-4 md:px-8'>{children}</div>
     </main>
   );
 }

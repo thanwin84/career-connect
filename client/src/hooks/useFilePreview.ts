@@ -1,3 +1,5 @@
+'use client';
+
 import { ChangeEvent, useState } from 'react';
 
 export default function useFilePreview(initialFileUrl: string | null = null) {

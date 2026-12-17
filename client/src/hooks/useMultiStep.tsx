@@ -1,3 +1,5 @@
+'use client';
+
 import  {ReactNode, useState} from "react";
 
 export default function useMultiStep(steps: ReactNode[]){

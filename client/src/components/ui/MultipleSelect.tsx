@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { AngleDownIcon, AngleUpIcon } from '../../assets/icons/Icons';
 
@@ -16,14 +18,26 @@ export default function MultipleSelect({
   selectedOptions,
   onSelect,
 }: Props) {
-  const [open, setOpen] = useState(() => {
-    const savedOpenState = sessionStorage.getItem(`${title}-open`);
-    return savedOpenState ? JSON.parse(savedOpenState) : false;
-  });
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    sessionStorage.setItem(`${title}-open`, JSON.stringify(open));
-  }, [open]);
+    const savedOpenState = sessionStorage.getItem(`${title}-open`);
+    if (savedOpenState) {
+      try {
+        setOpen(JSON.parse(savedOpenState));
+      } catch {
+        // ignore invalid json
+      }
+    }
+  }, [title]);
+
+  const handleToggle = () => {
+    setOpen((prev) => {
+      const next = !prev;
+      sessionStorage.setItem(`${title}-open`, JSON.stringify(next));
+      return next;
+    });
+  };
 
   return (
     <div
@@ -36,7 +50,7 @@ export default function MultipleSelect({
         <button
           type="button"
           className="text-gray-600 dark:text-gray-200 text-xl focus:outline-none"
-          onClick={() => setOpen(!open)}
+          onClick={handleToggle}
         >
           {open ? <AngleUpIcon /> : <AngleDownIcon />}
         </button>

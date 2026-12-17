@@ -1,4 +1,6 @@
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import { useNavigate } from '@/lib/navigation';
 import { toast } from 'react-toastify';
 import { useMutation } from '@/hooks';
 import { changePasswordRequest } from '@/lib/api';

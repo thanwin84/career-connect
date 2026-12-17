@@ -1,3 +1,5 @@
+'use client';
+
 import { PartialUser, registerContext } from '@/contexts/registerContext';
 import { useCreateUser } from '@/hooks/api';
 import { ReactNode, useState } from 'react';

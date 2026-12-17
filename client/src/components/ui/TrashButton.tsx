@@ -1,3 +1,5 @@
+'use client';
+
 import { FaTrash } from 'react-icons/fa';
 
 type Props = {

@@ -1,3 +1,5 @@
+'use client';
+
 import { User } from '@/lib/types';
 import { customFetch } from '@/utils';
 import { useState } from 'react';

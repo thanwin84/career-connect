@@ -1,3 +1,5 @@
+'use client';
+
 type Props = {
   pageNumber: number;
   activePage: boolean;

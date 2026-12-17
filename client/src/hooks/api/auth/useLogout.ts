@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation, usePostLogoutRedirect } from '@/hooks';
 import { logoutUserRequest } from '@/lib/api';
 import { useUserStore } from '@/lib/store/userStore';

@@ -1,3 +1,5 @@
+'use client';
+
 import { useInfiniteQuery } from '@/hooks/useInifiniteQuery';
 import { getAllNoficationsRequest } from '@/lib/api';
 import { useNotificationStore } from '@/lib/store/NotificationStore';

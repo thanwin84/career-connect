@@ -1,7 +1,9 @@
+'use client';
+
 import { toggleAccessStatusRequest } from '@/lib/api';
 import { UserListResponse } from '@/lib/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@/lib/navigation';
 import { toast } from 'react-toastify';
 
 export const useUserToggleAccessStatus = () => {
