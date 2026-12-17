@@ -10,6 +10,7 @@ import HomeRoutes from './routes/HomeRoutes';
 import AuthBroadcast from './auth/AuthBroadCast';
 import Test from './components/Test';
 import PostJobsRoutes from './routes/PostJobsRoutes';
+import ResumeBuilderRoutes from './routes/ResumeBuilderRoutes';
 import NotFound from './pages/NotFound';
 import VerifyEmail from './pages/VerifyEmail';
 import { useNotification } from './app/notifications/hooks/useNotification';
@@ -20,6 +21,7 @@ const router = createBrowserRouter(
       {HomeRoutes}
       {DashboardRoutes}
       {PostJobsRoutes}
+      {ResumeBuilderRoutes}
       <Route path='/email-verify' element={<VerifyEmail />} />
       <Route path='/test' element={<Test />} />
       <Route path='*' element={<NotFound />} />

@@ -3,11 +3,13 @@ import { Button } from '@/components/ui';
 import { permissions } from '@/config/permissions';
 import { useProfileStore } from '@/lib/store/ProfileStore';
 import { User } from '@/lib/types';
+import { Link } from 'react-router-dom';
 import {
   FiBriefcase,
   FiCalendar,
   FiCheckCircle,
   FiEdit2,
+  FiFileText,
   FiMapPin,
   FiPlus,
 } from 'react-icons/fi';
@@ -113,6 +115,13 @@ export default function ProfileHeader({ user, className = '' }: Props) {
           {/* Primary Actions */}
           <CanAccess requiredPermissions={[permissions.OTHER_USER_EDIT]}>
             <div className='flex flex-wrap items-center gap-2.5 sm:pb-1'>
+              <Link
+                to='/resume-builder'
+                className='rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors inline-flex items-center gap-1.5'
+              >
+                <FiFileText className='w-4 h-4' />
+                Resume Builder
+              </Link>
               <Button
                 type='button'
                 category='outlined'

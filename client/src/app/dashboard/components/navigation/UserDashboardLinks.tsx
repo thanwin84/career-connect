@@ -6,6 +6,7 @@ import {
   FiBarChart2,
   FiBriefcase,
   FiCompass,
+  FiFileText,
   FiPlusCircle,
   FiSettings,
   FiShield,
@@ -31,6 +32,7 @@ const workspaceItems = [
 
 const exploreItems = [
   { label: 'Find Jobs', path: '/jobs', icon: FiCompass },
+  { label: 'Resume Builder', path: '/resume-builder', icon: FiFileText },
   { label: 'Post a Job', path: '/post-jobs', icon: FiPlusCircle },
 ];
 

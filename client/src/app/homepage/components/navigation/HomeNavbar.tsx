@@ -29,24 +29,25 @@ export default function HomeNavbar({ isLoggedIn, className }: Props) {
         </div>
 
         {/* Center: Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-7">
-          <NavLink to="/" end className={navLinkClass}>
-            Home
-          </NavLink>
+        <div className="hidden md:flex items-center gap-8">
           <NavLink to="/jobs" className={navLinkClass}>
             Find Jobs
           </NavLink>
-          {isLoggedIn && (
-            <NavLink to="/dashboard" className={navLinkClass}>
+          <NavLink to="/resume-builder" className={navLinkClass}>
+            Resume Builder
+          </NavLink>
+          {isLoggedIn ? (
+            <NavLink to="/dashboard" end className={navLinkClass}>
               Dashboard
             </NavLink>
+          ) : (
+            <Link
+              to="/register"
+              className="text-sm font-medium text-muted hover:text-ink transition-colors"
+            >
+              For Employers
+            </Link>
           )}
-          <Link
-            to={isLoggedIn ? '/post-jobs' : '/register'}
-            className="text-sm font-medium text-muted hover:text-ink transition-colors"
-          >
-            For Employers
-          </Link>
         </div>
 
         {/* Right: Actions */}

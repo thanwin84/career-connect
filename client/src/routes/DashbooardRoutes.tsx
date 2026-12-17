@@ -2,7 +2,7 @@ import JobDescription from '@/app/dashboard/components/my-jobs/JobDescription';
 import MyJob from '@/app/dashboard/pages/MyJob';
 import { LoadingPage } from '@/components/ui';
 import { lazy, Suspense } from 'react';
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import { permissions } from '@/config/permissions';
 
@@ -78,6 +78,10 @@ const DashboardRoutes = (
         }}
       />
 
+      <Route
+        path='resumes'
+        element={<Navigate to='/resume-builder' replace />}
+      />
       <Route
         path='setting'
         element={

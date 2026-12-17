@@ -22,7 +22,13 @@ export default function Navbar({ className }: { className?: string }) {
         <NavbarActions />
         <div className='border-l border-border h-6 my-auto' />
         <Link
-          className='px-4 py-2 text-sm font-semibold bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg shadow-sm active:scale-[0.98] transition-all duration-150'
+          className='hidden sm:inline-flex px-3.5 py-2 text-sm font-medium text-ink bg-surface border border-border hover:bg-surface-subtle rounded-lg transition-colors whitespace-nowrap'
+          to='/resume-builder'
+        >
+          Resume Builder
+        </Link>
+        <Link
+          className='px-4 py-2 text-sm font-semibold bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-lg shadow-sm active:scale-[0.98] transition-all duration-150 whitespace-nowrap'
           to={'/post-jobs'}
         >
           Post Job
