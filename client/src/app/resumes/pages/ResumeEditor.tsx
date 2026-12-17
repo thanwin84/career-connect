@@ -29,6 +29,7 @@ import {
   SummaryEditor,
 } from '@/app/resumes/components/editor/ContentSectionEditors';
 import ResumePreviewCanvas from '@/app/resumes/components/preview/ResumePreviewCanvas';
+import ResumePreviewModal from '@/app/resumes/components/preview/ResumePreviewModal';
 import { getSectionDisplayTitle } from '@/app/resumes/utils/resumeHelpers';
 
 export default function ResumeEditor() {
@@ -54,6 +55,7 @@ export default function ResumeEditor() {
   const initializedIdRef = useRef<string | null>(null);
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [fullPreviewOpen, setFullPreviewOpen] = useState(false);
 
   // Initialize editor draft once per resumeId
   useEffect(() => {
@@ -318,9 +320,18 @@ export default function ResumeEditor() {
             mobileTab === 'edit' ? 'hidden xl:block' : 'block'
           }`}
         >
-          <ResumePreviewCanvas resume={draft} />
+          <ResumePreviewCanvas
+            resume={draft}
+            printable={!fullPreviewOpen}
+            onFullscreen={() => setFullPreviewOpen(true)}
+          />
         </div>
       </div>
+
+      <ResumePreviewModal
+        resume={fullPreviewOpen ? draft : null}
+        onClose={() => setFullPreviewOpen(false)}
+      />
     </div>
   );
 }
