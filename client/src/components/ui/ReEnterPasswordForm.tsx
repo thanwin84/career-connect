@@ -1,7 +1,7 @@
 'use client';
 
 import { useForm } from 'react-hook-form';
-import { Button, Input } from '.';
+import { FiLock } from 'react-icons/fi';
 
 type Props = {
   className?: string;
@@ -12,7 +12,7 @@ type Props = {
 };
 
 export default function ReEnterPasswordForm({
-  className,
+  className = '',
   action,
   title,
   description,
@@ -23,29 +23,53 @@ export default function ReEnterPasswordForm({
     handleSubmit,
     formState: { errors },
   } = useForm<{ password: string }>();
+
   return (
     <div
-      className={`w-full  p-10 bg-white dark:bg-zinc-900 flex items-center rounded-md ${className}`}
+      className={`w-full p-6 bg-surface border border-border rounded-2xl shadow-2xl ${className}`}
     >
-      <div className='mx-auto'>
-        <h4 className='text-xl mb-2 font-semibold dark:text-slate-100'>
-          {title}
-        </h4>
-        <p className='mb-2 dark:text-slate-200 text-slate-800'>{description}</p>
-        <form
-          onSubmit={handleSubmit(action)}
-          className='flex flex-col justify-between h-full'
-        >
-          <Input
-            type='password'
-            placeholder='Password'
-            className='mb-20'
-            {...register('password', { required: 'Password is required' })}
-            errorMessage={errors.password?.message as string}
-          />
-          <Button loading={isPending}>Submit</Button>
-        </form>
+      <div className="flex items-start gap-3 pr-6 pb-4 border-b border-border">
+        <div className="w-9 h-9 rounded-xl bg-surface-subtle border border-border flex items-center justify-center text-ink shrink-0">
+          <FiLock className="w-4 h-4" />
+        </div>
+        <div>
+          <h4 className="text-base font-semibold text-ink">{title}</h4>
+          <p className="text-xs text-muted mt-0.5">{description}</p>
+        </div>
       </div>
+
+      <form onSubmit={handleSubmit(action)} className="pt-4 space-y-4">
+        <div>
+          <label
+            htmlFor="reenter-password-input"
+            className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5"
+          >
+            Password
+          </label>
+          <input
+            id="reenter-password-input"
+            type="password"
+            placeholder="Enter your password"
+            autoComplete="current-password"
+            autoFocus
+            {...register('password', { required: 'Password is required' })}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-surface text-sm text-ink placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-zinc-400"
+          />
+          {errors.password?.message && (
+            <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+              {errors.password.message}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={isPending}
+          className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 disabled:opacity-50 transition-opacity"
+        >
+          {isPending ? 'Verifying...' : 'Confirm'}
+        </button>
+      </form>
     </div>
   );
 }

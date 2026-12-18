@@ -1,11 +1,11 @@
 'use client';
 
-import { Input, Button } from '@/components/ui';
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { FiChevronRight, FiSmartphone } from 'react-icons/fi';
 import { useAddPhoneNumber } from '@/hooks/api';
 import { useSettingStore } from '@/lib/store/SettingStore';
 import { useUserStore } from '@/lib/store/userStore';
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
 import SelectCountry from './SelectCountry';
 
 type Props = {
@@ -26,65 +26,110 @@ export default function AddPhoneNumber({ moveToNextModal }: Props) {
     const number = settingStore.selectedCountry.code + formData.phoneNumber;
     addPhoneNumber({ phoneNumber: number });
   }
+
   useEffect(() => {
     if (isSuccess) {
-      userStore.addPhoneNumber(getValues().phoneNumber);
+      userStore.addPhoneNumber(
+        settingStore.selectedCountry.code + getValues().phoneNumber
+      );
       resetState();
       moveToNextModal();
     }
-  }, [isSuccess, resetState, getValues, moveToNextModal, userStore]);
+  }, [
+    isSuccess,
+    resetState,
+    getValues,
+    moveToNextModal,
+    userStore,
+    settingStore.selectedCountry.code,
+  ]);
+
+  if (isOpen) {
+    return (
+      <SelectCountry
+        onSelect={(country) => {
+          settingStore.onSelectCountry(country);
+          setIsOpen(false);
+        }}
+        selectedCountry={settingStore.selectedCountry}
+        handleBackClick={() => setIsOpen(false)}
+      />
+    );
+  }
 
   return (
-    <div className='bg-white dark:bg-zinc-900 py-10 px-6 rounded-md'>
-      {!isOpen && (
-        <>
-          <h4 className='mb-2 text-xl font-bold text-slate-800 dark:text-slate-100'>
-            Add Phone Number
-          </h4>
-          <p className='mb-4 dark:text-slate-200 text-slate-500'>
-            Please add your phone number to turn on Two factor authentication.
+    <div className="bg-surface border border-border p-6 rounded-2xl shadow-2xl">
+      <div className="flex items-start gap-3 pr-6 pb-4 border-b border-border">
+        <div className="w-9 h-9 rounded-xl bg-surface-subtle border border-border flex items-center justify-center text-ink shrink-0">
+          <FiSmartphone className="w-4 h-4" />
+        </div>
+        <div>
+          <h4 className="text-base font-semibold text-ink">Add Phone Number</h4>
+          <p className="text-xs text-muted mt-0.5">
+            Add your phone number to enable SMS two-factor authentication.
           </p>
-          <div className='flex justify-between mb-3'>
-            <span className='dark:text-slate-200'>
+        </div>
+      </div>
+
+      <form
+        onSubmit={handleSubmit(handleAddPhoneNumber)}
+        className="pt-4 space-y-4"
+      >
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
+            Country / Region
+          </label>
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-surface-subtle/50 hover:bg-surface-subtle flex items-center justify-between text-sm text-ink transition-colors"
+          >
+            <span>
               {settingStore.selectedCountry?.name} (
               {settingStore.selectedCountry?.code})
             </span>
-            <button
-              className='text-ink font-medium underline underline-offset-4 hover:opacity-80'
-              onClick={() => setIsOpen(!isOpen)}
-            >
-              Change
-            </button>
-          </div>
+            <FiChevronRight className="w-4 h-4 text-muted" />
+          </button>
+        </div>
 
-          <form
-            onSubmit={handleSubmit(handleAddPhoneNumber)}
-            className='flex flex-col space-y-3'
+        <div>
+          <label
+            htmlFor="setting-phone-number"
+            className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5"
           >
-            <Input
+            Phone Number
+          </label>
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-2.5 rounded-xl border border-border bg-surface-subtle text-sm font-medium text-muted shrink-0">
+              {settingStore.selectedCountry?.code}
+            </span>
+            <input
+              id="setting-phone-number"
+              type="tel"
+              placeholder="17XXXXXXXX"
               {...register('phoneNumber', {
-                required: 'Please provide your phoneNumber',
+                required: 'Please provide your phone number',
               })}
-              errorMessage={formState.errors?.phoneNumber?.message as string}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-surface text-sm text-ink placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-zinc-400"
             />
-            <Button
-              type='submit'
-              category='success'
-              classname='text-sm self-end'
-              loading={isPending}
-            >
-              Add Number
-            </Button>
-          </form>
-        </>
-      )}
-      {isOpen && (
-        <SelectCountry
-          onSelect={settingStore.onSelectCountry}
-          selectedCountry={settingStore.selectedCountry}
-          handleBackClick={() => setIsOpen(!isOpen)}
-        />
-      )}
+          </div>
+          {formState.errors?.phoneNumber?.message && (
+            <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+              {formState.errors.phoneNumber.message}
+            </p>
+          )}
+        </div>
+
+        <div className="pt-2 flex justify-end">
+          <button
+            type="submit"
+            disabled={isPending}
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 disabled:opacity-50 transition-opacity"
+          >
+            {isPending ? 'Saving...' : 'Add Number'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
