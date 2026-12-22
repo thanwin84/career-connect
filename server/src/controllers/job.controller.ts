@@ -52,7 +52,11 @@ const getJobs = asyncHandler(async (req: Request, res: Response) => {
     minSalary,
     maxSalary,
     experianceLevel,
+    mode,
   } = req.query;
+
+  const parsedMode =
+    mode === 'semantic' || mode === 'keyword' ? mode : undefined;
 
   const response = await GetJobsService({
     page: Number(page),
@@ -64,6 +68,7 @@ const getJobs = asyncHandler(async (req: Request, res: Response) => {
     maxSalary: Number(maxSalary),
     experianceLevel: experianceLevel as ExperianceLevel,
     sort: sort as Sort,
+    mode: parsedMode,
   });
   res
     .status(statusCodes.OK)

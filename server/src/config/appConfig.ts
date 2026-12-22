@@ -51,6 +51,9 @@ export const appConfig = {
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   MAILTRAP_AUTH_USER: process.env.MAILTRAP_AUTH_USER,
   MAILTRAP_PASSWORD: process.env.MAILTRAP_PASSWORD,
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+  GEMINI_EMBEDDING_MODEL:
+    process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001',
 };
 
 export const sortOptions = {

@@ -183,6 +183,9 @@ model Job {
   jobLocationId String?
   jobLocation   Location? @relation(fields: [jobLocationId], references: [id])
 
+  embedding          Unsupported("vector(768)")?
+  embeddingUpdatedAt DateTime?
+
   applications JobApplication[]
 }
 

@@ -14,6 +14,11 @@ import { jobSchema } from '../schemas/jobSchema';
 import { validId } from '../utils';
 import { formatJobResponse, toPrismaJobType } from '../utils/format';
 import { sanitizeJobDescription } from '../utils/sanitize';
+import { isSemanticSearchConfigured } from '../utils/embeddings';
+import {
+  indexJobEmbedding,
+  searchJobsSemantic,
+} from './jobEmbedding.service';
 
 const jobInclude = {
   jobLocation: true,
@@ -136,6 +141,7 @@ type GetJobs = {
   location?: string;
   search?: string;
   experianceLevel?: ExperianceLevel | ExperianceLevel[];
+  mode?: 'semantic' | 'keyword';
 };
 
 export const GetJobsService = async ({
@@ -148,10 +154,61 @@ export const GetJobsService = async ({
   location,
   search,
   experianceLevel,
+  mode,
 }: GetJobs) => {
   const safePage = Number.isFinite(page) && page > 0 ? page : 1;
   const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
   const skip = (safePage - 1) * safeLimit;
+
+  const trimmedSearch = search?.trim();
+  const shouldTrySemantic =
+    Boolean(trimmedSearch) &&
+    mode !== 'keyword' &&
+    (mode === 'semantic' || isSemanticSearchConfigured());
+
+  if (shouldTrySemantic && trimmedSearch) {
+    const semanticResult = await searchJobsSemantic({
+      search: trimmedSearch,
+      page: safePage,
+      limit: safeLimit,
+      jobType,
+      minSalary,
+      maxSalary,
+      location,
+      experianceLevel,
+    });
+
+    if (semanticResult !== null) {
+      const hydrated =
+        semanticResult.ids.length > 0
+          ? await prisma.job.findMany({
+              where: { id: { in: semanticResult.ids } },
+              include: jobInclude,
+            })
+          : [];
+
+      const byId = new Map(hydrated.map((row) => [row.id, row]));
+      const orderedJobs = semanticResult.ids
+        .map((id) => byId.get(id))
+        .filter((row): row is NonNullable<typeof row> => Boolean(row))
+        .map((row) => ({
+          ...formatJobResponse(row),
+          matchScore: semanticResult.scoreById.get(row.id),
+        }));
+
+      const pagination: Pagination = {
+        totalPages: Math.ceil(semanticResult.totalItems / safeLimit),
+        currentPage: safePage,
+        totalItems: semanticResult.totalItems,
+      };
+
+      return {
+        jobs: orderedJobs,
+        pagination,
+        searchMode: 'semantic' as const,
+      };
+    }
+  }
 
   const andConditions: any[] = [];
 
@@ -232,6 +289,7 @@ export const GetJobsService = async ({
   return {
     jobs: rows.map(formatJobResponse),
     pagination,
+    searchMode: 'keyword' as const,
   };
 };
 
@@ -278,6 +336,8 @@ export const createJobService = async (data: any, userId: string) => {
     },
     include: jobInclude,
   });
+
+  await indexJobEmbedding(job);
 
   return formatJobResponse(job);
 };
@@ -333,6 +393,16 @@ export const updateJobService = async (updatedJob: any, jobId: string) => {
     include: jobInclude,
   });
 
+  if (
+    parsed.position !== undefined ||
+    parsed.description !== undefined ||
+    parsed.jobType !== undefined ||
+    parsed.experianceLevel !== undefined ||
+    parsed.jobLocation !== undefined
+  ) {
+    await indexJobEmbedding(job);
+  }
+
   const formatted = formatJobResponse(job);
   if (redisClient.isReady) {
     await redisClient.set(`jobs:${job.id}`, JSON.stringify(formatted));
@@ -353,5 +423,7 @@ export const deleteJobService = async (jobId: string) => {
   if (redisClient.isReady) {
     await redisClient.del(`jobs:${jobId}`);
   }
+  await indexJobEmbedding(job);
+
   return formatJobResponse(job);
 };

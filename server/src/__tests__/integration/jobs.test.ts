@@ -1,7 +1,9 @@
 import request from 'supertest';
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { app } from '../../app';
 import { prisma } from '../../db/prisma';
+import * as embeddingsUtil from '../../utils/embeddings';
+import { upsertJobEmbedding } from '../../service/jobEmbedding.service';
 import {
   registerAndLogin,
   resetDatabase,
@@ -489,6 +491,151 @@ describe('Jobs API (integration)', () => {
         .set('Cookie', cookies);
 
       expect(res.status).toBe(400);
+    });
+  });
+
+  describe('Semantic Job Search (pgvector)', () => {
+    const makeBasisVector = (
+      primaryIdx: number,
+      secondaryIdx?: number,
+      secondaryWeight = 0
+    ) => {
+      const vec = new Array<number>(embeddingsUtil.EMBEDDING_DIMENSIONS).fill(0);
+      vec[primaryIdx] = 1;
+      if (secondaryIdx !== undefined) {
+        vec[secondaryIdx] = secondaryWeight;
+      }
+      return embeddingsUtil.normalizeVector(vec);
+    };
+
+    it('ranks jobs semantically using pgvector cosine distance and respects structured filters', async () => {
+      const { user, cookies } = await registerAndLogin({
+        email: 'semantic-recruiter@test.com',
+        role: 'admin',
+      });
+      const companyId = await createTestCompany(user._id, 'Semantic Labs');
+
+      const backendJobRes = await request(app)
+        .post('/api/v1/jobs')
+        .set('Cookie', cookies)
+        .send(
+          sampleJobBody(companyId, {
+            position: 'Platform API Architect',
+            description:
+              '<p>Design distributed microservices, relational databases, and high-throughput servers.</p>',
+            jobType: 'remote',
+            jobLocation: { city: 'Dhaka', country: 'Bangladesh' },
+          })
+        );
+      const designJobRes = await request(app)
+        .post('/api/v1/jobs')
+        .set('Cookie', cookies)
+        .send(
+          sampleJobBody(companyId, {
+            position: 'Brand Visual Designer',
+            description:
+              '<p>Create marketing illustrations, typography guidelines, and print brochures.</p>',
+            jobType: 'remote',
+            jobLocation: { city: 'Dhaka', country: 'Bangladesh' },
+          })
+        );
+      const onsiteBackendRes = await request(app)
+        .post('/api/v1/jobs')
+        .set('Cookie', cookies)
+        .send(
+          sampleJobBody(companyId, {
+            position: 'Server Systems Engineer',
+            description:
+              '<p>Build REST services and tune SQL queries for enterprise banking.</p>',
+            jobType: 'full-time',
+            jobLocation: { city: 'Sylhet', country: 'Bangladesh' },
+          })
+        );
+
+      const backendId = backendJobRes.body.job._id;
+      const designId = designJobRes.body.job._id;
+      const onsiteId = onsiteBackendRes.body.job._id;
+
+      await upsertJobEmbedding(backendId, makeBasisVector(0));
+      await upsertJobEmbedding(onsiteId, makeBasisVector(0, 1, 0.3));
+      await upsertJobEmbedding(designId, makeBasisVector(5));
+
+      const spy = vi
+        .spyOn(embeddingsUtil, 'generateEmbedding')
+        .mockResolvedValue(makeBasisVector(0));
+
+      try {
+        const semanticRes = await request(app)
+          .get('/api/v1/jobs/all-jobs')
+          .query({ search: 'Node.js developer', mode: 'semantic' });
+
+        expect(semanticRes.status).toBe(200);
+        expect(semanticRes.body.data.searchMode).toBe('semantic');
+        expect(semanticRes.body.data.jobs).toHaveLength(2);
+        expect(semanticRes.body.data.jobs[0]._id).toBe(backendId);
+        expect(semanticRes.body.data.jobs[0].matchScore).toBeGreaterThanOrEqual(
+          70
+        );
+        expect(semanticRes.body.data.jobs[1]._id).toBe(onsiteId);
+
+        const filteredRes = await request(app)
+          .get('/api/v1/jobs/all-jobs')
+          .query({
+            search: 'Node.js developer',
+            mode: 'semantic',
+            jobType: 'remote',
+          });
+
+        expect(filteredRes.status).toBe(200);
+        expect(filteredRes.body.data.searchMode).toBe('semantic');
+        expect(filteredRes.body.data.jobs).toHaveLength(1);
+        expect(filteredRes.body.data.jobs[0]._id).toBe(backendId);
+
+        const keywordRes = await request(app)
+          .get('/api/v1/jobs/all-jobs')
+          .query({ search: 'Brand Visual', mode: 'keyword' });
+
+        expect(keywordRes.status).toBe(200);
+        expect(keywordRes.body.data.searchMode).toBe('keyword');
+        expect(keywordRes.body.data.jobs).toHaveLength(1);
+        expect(keywordRes.body.data.jobs[0]._id).toBe(designId);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('gracefully falls back to keyword search when embedding generation returns null', async () => {
+      const { user, cookies } = await registerAndLogin({
+        email: 'fallback-recruiter@test.com',
+        role: 'admin',
+      });
+      const companyId = await createTestCompany(user._id, 'Fallback Corp');
+
+      await request(app)
+        .post('/api/v1/jobs')
+        .set('Cookie', cookies)
+        .send(
+          sampleJobBody(companyId, {
+            position: 'Kotlin Android Engineer',
+          })
+        );
+
+      const spy = vi
+        .spyOn(embeddingsUtil, 'generateEmbedding')
+        .mockResolvedValue(null);
+
+      try {
+        const res = await request(app)
+          .get('/api/v1/jobs/all-jobs')
+          .query({ search: 'Kotlin', mode: 'semantic' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.data.searchMode).toBe('keyword');
+        expect(res.body.data.jobs).toHaveLength(1);
+        expect(res.body.data.jobs[0].position).toBe('Kotlin Android Engineer');
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 });
