@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:unit": "vitest run src/__tests__/unit",
-    "test:integration": "vitest run src/__tests__/integration"
+    "test:integration": "vitest run src/__tests__/integration",
+    "backfill:embeddings": "ts-node src/scripts/backfillJobEmbeddings.ts",
+    "seed:jobs": "ts-node src/scripts/seedJobs.ts"
   },
   "author": "",
   "license": "ISC",
