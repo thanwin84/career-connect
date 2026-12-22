@@ -18,6 +18,7 @@ import {
 import { SearchBar } from '@/features/find_jobs/components';
 import { Logo } from '@/components/ui';
 import AuroraGridBackdrop from '@/components/ui/AuroraGridBackdrop';
+import CardSpotlight from '@/components/ui/CardSpotlight';
 import { useUserStore } from '@/lib/store/userStore';
 import {
   JOB_CATEGORIES,
@@ -72,7 +73,7 @@ export default function HomePage({ className }: Props) {
     >
       {/* SECTION 1: Centered Modern Hero */}
       <section className="relative overflow-hidden border-b border-border">
-        <AuroraGridBackdrop />
+        <AuroraGridBackdrop interactive />
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
           <motion.div
@@ -171,8 +172,10 @@ export default function HomePage({ className }: Props) {
               key={category.id}
               type="button"
               onClick={() => handleQuickSearch(category.query)}
-              className="group text-left p-5 rounded-2xl bg-surface border border-border hover:border-primary/50 hover:shadow-md transition-all flex flex-col justify-between gap-4"
+              className="group relative overflow-hidden text-left p-5 rounded-2xl bg-surface border border-border hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
             >
+              <CardSpotlight />
+              <div className="relative h-full flex flex-col justify-between gap-4">
               <div className="flex items-center justify-between">
                 <span className="w-10 h-10 rounded-xl bg-primary-soft text-primary-ink flex items-center justify-center">
                   {CATEGORY_ICONS[category.id]}
@@ -190,6 +193,7 @@ export default function HomePage({ className }: Props) {
               <div className="text-xs font-semibold text-primary-ink">
                 {category.rolesCount}
               </div>
+              </div>
             </button>
           ))}
         </div>
@@ -199,8 +203,9 @@ export default function HomePage({ className }: Props) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* For Candidates */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-surface border border-border flex flex-col justify-between gap-6">
-            <div className="space-y-4">
+          <div className="group relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-surface border border-border hover:-translate-y-1 hover:shadow-lg transition-all duration-300 flex flex-col justify-between gap-6">
+            <CardSpotlight />
+            <div className="relative space-y-4">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-soft text-primary-ink text-xs font-semibold">
                 <FiBarChart2 className="w-3.5 h-3.5" />
                 For Candidates
@@ -229,7 +234,7 @@ export default function HomePage({ className }: Props) {
               </ul>
             </div>
 
-            <div>
+            <div className="relative">
               <Link
                 to={isLoggedIn ? '/dashboard' : '/register'}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 text-sm font-semibold shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950/20 dark:focus-visible:ring-zinc-300/30 active:scale-[0.98] transition-all duration-150"
@@ -241,8 +246,9 @@ export default function HomePage({ className }: Props) {
           </div>
 
           {/* For Hiring Teams */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-surface border border-border flex flex-col justify-between gap-6">
-            <div className="space-y-4">
+          <div className="group relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-surface border border-border hover:-translate-y-1 hover:shadow-lg transition-all duration-300 flex flex-col justify-between gap-6">
+            <CardSpotlight rgb="34 197 94" />
+            <div className="relative space-y-4">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-soft text-success-ink text-xs font-semibold">
                 <FiUsers className="w-3.5 h-3.5" />
                 For Hiring Teams
@@ -271,7 +277,7 @@ export default function HomePage({ className }: Props) {
               </ul>
             </div>
 
-            <div>
+            <div className="relative">
               <Link
                 to={isLoggedIn ? '/post-jobs' : '/register'}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-surface-subtle hover:bg-border/60 border border-border text-ink text-sm font-semibold transition-colors"
