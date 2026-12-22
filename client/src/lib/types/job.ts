@@ -42,6 +42,7 @@ export type Job = {
   applicationDeadline: string;
   numberOfApplicants: number;
   company: PublicCompany;
+  matchScore?: number;
 } & TimeStamps;
 
 export type Jobs = Job[];
@@ -85,4 +86,5 @@ export type UpdateJobApplicationStatusData = {
 export type JobListResponse = BaseApiReponse<{
   jobs: Job[];
   pagination: Pagination;
+  searchMode?: 'semantic' | 'keyword';
 }>;

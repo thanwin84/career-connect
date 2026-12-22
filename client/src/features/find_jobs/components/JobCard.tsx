@@ -1,13 +1,13 @@
 'use client';
 
 import {
-  LovedIcon,
-  LoveIcon,
-  LocationIcon,
-  DollarIcon,
-  DateRangeIcon,
-} from '@/assets/icons/Icons';
-import { Button } from '@/components/ui';
+  FiArrowRight,
+  FiBriefcase,
+  FiClock,
+  FiDollarSign,
+  FiMapPin,
+  FiUsers,
+} from 'react-icons/fi';
 import { Job } from '@/lib/types';
 import { formatDate } from '@/utils';
 import { useFindJobsContext } from '../pages/FindJobs';
@@ -15,91 +15,139 @@ import { useFindJobsContext } from '../pages/FindJobs';
 type Props = {
   className?: string;
   job: Job;
-  save?: boolean;
 };
-export default function JobCard({ className, job, save = false }: Props) {
+
+const stripHtml = (html: string): string =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const formatLabel = (val?: string) =>
+  (val || '')
+    .replace(/[-_]/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+const formatSalary = (min?: number, max?: number) => {
+  if (!min && !max) return null;
+  const fmt = (n: number) => n.toLocaleString();
+  if (min && max) return `$${fmt(min)} – $${fmt(max)}`;
+  if (min) return `From $${fmt(min)}`;
+  return `Up to $${fmt(max || 0)}`;
+};
+
+export default function JobCard({ className = '', job }: Props) {
   const { handleCurrentJobDetails, currentJobDetails, toggleOpenDetails } =
     useFindJobsContext();
 
+  const isSelected = job._id === currentJobDetails?._id;
   const date = formatDate(job.createdAt.toString());
+  const salaryText = formatSalary(job.salary?.min, job.salary?.max);
+  const snippet = job.description ? stripHtml(job.description) : '';
+  const companyInitial = (job.company?.name || 'C').slice(0, 1).toUpperCase();
 
-  function handleClick() {
+  function handleOpen() {
     handleCurrentJobDetails(job);
     toggleOpenDetails();
   }
 
   return (
     <article
-      className={`w-full bg-surface h-56 border border-border rounded-xl hover:border-zinc-900 dark:hover:border-zinc-100 hover:border-2 transition-colors ${className} ${
-        job._id === currentJobDetails?._id
-          ? 'border-2 border-zinc-900 dark:border-zinc-100'
-          : 'border-gray-200'
-      }`}
+      role="listitem"
+      onClick={handleOpen}
       aria-labelledby={`job-title-${job._id}`}
-      aria-describedby={`job-details- ${job._id}`}
-      role='listitem'
+      className={`group rounded-2xl border bg-surface p-5 transition-all cursor-pointer ${
+        isSelected
+          ? 'border-zinc-900 dark:border-zinc-100 ring-1 ring-zinc-900 dark:ring-zinc-100 shadow-md'
+          : 'border-border hover:border-zinc-400 dark:hover:border-zinc-500 hover:shadow-md'
+      } ${className}`}
     >
-      <header className='flex justify-between mx-4 py-2 border-b border-gray-300'>
-        <div className='flex'>
-          <div className='mr-4 bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 p-4 rounded-lg'>
-            {job.company.name.substring(0, 1).toUpperCase()}
+      {/* Top Row: Company Avatar + Title + Match Badge */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900 font-bold text-base flex items-center justify-center shrink-0">
+            {companyInitial}
           </div>
-          <div className=''>
+          <div className="min-w-0">
             <h2
               id={`job-title-${job._id}`}
-              className='font-semibold text-gray-800 dark:text-slate-200'
+              className="text-base font-semibold text-ink group-hover:underline underline-offset-4 leading-snug"
             >
               {job.position}
             </h2>
-            <h3 className='text-ink font-semibold'>
-              {job.company.name}
-            </h3>
+            <p className="text-sm text-muted font-medium mt-0.5 truncate">
+              {job.company?.name}
+            </p>
           </div>
         </div>
-        <div className='my-auto'>
-          <button
-            className={`outline-none cursor-pointer text-xl ${
-              save ? 'text-red-500' : 'text-red-500'
-            }`}
-            aria-label={save ? 'Remove from save jobs' : 'Save job'}
-          >
-            {save ? <LovedIcon /> : <LoveIcon />}
-          </button>
-        </div>
-      </header>
-      <div id={`job-details- ${job._id}`} className='mx-4 py-3'>
-        <p className='flex gap-4'>
-          <span className='my-auto dark:text-slate-200' aria-hidden={true}>
-            <LocationIcon />
-          </span>
-          <span className='text-slate-700 dark:text-slate-300'>{`${job.jobLocation.city}, ${job.jobLocation.country}`}</span>
-        </p>
-        <p className='flex gap-4'>
-          <span className='my-auto dark:text-slate-200' aria-hidden={true}>
-            <DollarIcon />
-          </span>
-          <span className='text-slate-700 dark:text-slate-300'>{`$${job?.salary?.min} - $${job?.salary?.max}`}</span>
-        </p>
-      </div>
-      <div className='py-3 flex  justify-between px-4'>
-        <p className='flex  gap-2 mx-4 text-sm text-gray-500'>
-          <span className='my-auto dark:text-slate-300' aria-hidden={true}>
-            <DateRangeIcon />
-          </span>
-          <span className='my-auto dark:text-slate-400'>Posted {date}</span>
-        </p>
-        {job.isApplied && (
-          <span className='px-4 py-2 rounded-md text-green-800 bg-green-100'>
-            Applied
+
+        {typeof job.matchScore === 'number' && (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+            {job.matchScore}% match
           </span>
         )}
-        <Button
-          classname=''
-          onClick={handleClick}
-          aria-label={`See details of ${job.position} at ${job.company}`}
+      </div>
+
+      {/* Description Snippet */}
+      {snippet && (
+        <p className="mt-3 text-sm text-muted line-clamp-2 leading-relaxed">
+          {snippet}
+        </p>
+      )}
+
+      {/* Metadata Pills */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+        {job.jobType && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-subtle border border-border text-ink font-medium">
+            <FiBriefcase className="w-3.5 h-3.5 text-muted" />
+            {formatLabel(job.jobType)}
+          </span>
+        )}
+        {job.experianceLevel && (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-subtle border border-border text-ink font-medium">
+            {formatLabel(job.experianceLevel)}
+          </span>
+        )}
+        {job.jobLocation && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-subtle border border-border text-muted">
+            <FiMapPin className="w-3.5 h-3.5" />
+            {job.jobLocation.city}, {job.jobLocation.country}
+          </span>
+        )}
+        {salaryText && (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-subtle border border-border text-ink font-medium">
+            <FiDollarSign className="w-3.5 h-3.5 text-muted" />
+            {salaryText.replace(/^\$/, '')}
+          </span>
+        )}
+        {job.openRoles > 0 && (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-subtle border border-border text-muted">
+            <FiUsers className="w-3.5 h-3.5" />
+            {job.openRoles} {job.openRoles === 1 ? 'opening' : 'openings'}
+          </span>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="mt-4 pt-3.5 border-t border-border/80 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+          <FiClock className="w-3.5 h-3.5" />
+          Posted {date}
+        </span>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleOpen();
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink group-hover:translate-x-0.5 transition-transform"
         >
-          See Details
-        </Button>
+          View Details
+          <FiArrowRight className="w-3.5 h-3.5" />
+        </button>
       </div>
     </article>
   );
