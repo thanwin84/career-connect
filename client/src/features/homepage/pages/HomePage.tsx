@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from '@/lib/navigation';
+import { Link, useNavigate } from '@/lib/navigation';
 import { motion } from 'motion/react';
 import {
   FiArrowRight,
@@ -39,20 +39,23 @@ const CATEGORY_ICONS: Record<string, ReactNode> = {
 
 export default function HomePage({ className }: Props) {
   const navigate = useNavigate();
-  const { search } = useLocation();
   const isLoggedIn = useUserStore((s) => s.isLoggedIn);
 
   function handleSearchAction(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const params = new URLSearchParams(search);
+    const params = new URLSearchParams();
     const formData = new FormData(e.currentTarget);
     const location = (formData.get('location') as string)?.trim();
     const query = (formData.get('search') as string)?.trim();
+    const mode = (formData.get('mode') as string)?.trim();
 
-    params.delete('location');
-    params.delete('search');
+    if (query) {
+      params.set('search', query);
+      if (mode === 'semantic' || mode === 'keyword') {
+        params.set('mode', mode);
+      }
+    }
     if (location) params.set('location', location);
-    if (query) params.set('search', query);
 
     navigate(params.toString() ? `/jobs?${params}` : '/jobs');
   }
@@ -60,9 +63,10 @@ export default function HomePage({ className }: Props) {
   function handleQuickSearch(term: string) {
     const params = new URLSearchParams();
     if (term.toLowerCase() === 'remote') {
-      params.set('location', 'Remote');
+      params.append('jobType[]', 'remote');
     } else {
       params.set('search', term);
+      params.set('mode', 'semantic');
     }
     navigate(`/jobs?${params}`);
   }
@@ -87,11 +91,24 @@ export default function HomePage({ className }: Props) {
               12,400+ verified roles hiring this week
             </div>
 
+            <div className="space-y-3">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight text-ink max-w-3xl mx-auto">
+                Where great talent meets its{' '}
+                <span className="text-primary">next chapter.</span>
+              </h1>
+
+              <p className="text-sm sm:text-base text-muted leading-relaxed max-w-xl mx-auto">
+                Discover curated roles from top hiring teams and manage every
+                application, interview, and real-time update from one calm
+                workspace.
+              </p>
+            </div>
+
             {/* Integrated Search Bar */}
-            <div className="max-w-4xl mx-auto text-left">
+            <div className="max-w-4xl mx-auto text-left pt-2">
               <SearchBar
                 action={handleSearchAction}
-                className="bg-surface/85 backdrop-blur-md border border-border rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/40"
+                className="bg-surface/90 backdrop-blur-md border border-border rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/40"
               />
             </div>
 
@@ -110,19 +127,6 @@ export default function HomePage({ className }: Props) {
                   {term}
                 </button>
               ))}
-            </div>
-
-            <div className="pt-4 space-y-2.5">
-              <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-snug text-ink max-w-2xl mx-auto">
-                Where great talent meets its{' '}
-                <span className="text-primary">next chapter.</span>
-              </h1>
-
-              <p className="text-sm sm:text-base text-muted leading-relaxed max-w-xl mx-auto">
-                Discover curated roles from top hiring teams and manage every
-                application, interview, and real-time update from one calm
-                workspace.
-              </p>
             </div>
           </motion.div>
         </div>

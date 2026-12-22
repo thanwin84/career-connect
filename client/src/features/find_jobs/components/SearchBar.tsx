@@ -73,6 +73,7 @@ export default function SearchBar({
       onSubmit={handleSubmit}
       className={`rounded-2xl bg-surface border border-border shadow-sm p-3 sm:p-4 ${className ?? ''}`}
     >
+      <input type="hidden" name="mode" value={mode} />
       <div className="flex flex-col md:flex-row gap-2.5">
         {/* Search Query Input */}
         <div className="relative flex-1">
