@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { LoadingPage } from '@/components/ui';
 import FindJobs from '@/features/find_jobs/pages/FindJobs';
+import { appConfig } from '@/config/appConfig';
 import { JobListResponse } from '@/lib/types';
 
 export const metadata: Metadata = {
@@ -32,12 +33,13 @@ function buildQueryString(
 async function fetchInitialJobs(
   queryString: string
 ): Promise<JobListResponse | undefined> {
-  const apiBase =
-    process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:5100/api/v1';
   try {
-    const res = await fetch(`${apiBase}/jobs/all-jobs${queryString}`, {
-      cache: 'no-store',
-    });
+    const res = await fetch(
+      `${appConfig.API_BASE_URL}/jobs/all-jobs${queryString}`,
+      {
+        cache: 'no-store',
+      }
+    );
     if (!res.ok) return undefined;
     return (await res.json()) as JobListResponse;
   } catch {

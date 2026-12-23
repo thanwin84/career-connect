@@ -1,10 +1,8 @@
 import axios from 'axios';
-
-const baseURL =
-  process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:5100/api/v1';
+import { appConfig } from '@/config/appConfig';
 
 const customFetch = axios.create({
-  baseURL,
+  baseURL: appConfig.API_BASE_URL,
   withCredentials: true,
 });
 

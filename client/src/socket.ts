@@ -1,9 +1,9 @@
 'use client';
 
 import { io, Socket } from 'socket.io-client';
+import { appConfig } from '@/config/appConfig';
 
-const backendUrl =
-  process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5100';
+const backendUrl = appConfig.BACKEND_URL;
 
 let socketInstance: Socket | null = null;
 

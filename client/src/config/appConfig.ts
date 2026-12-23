@@ -1,15 +1,13 @@
+const backendUrl = (
+  process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5100'
+).replace(/\/+$/, '');
+
 export const appConfig = {
-  API_BASE_URL:
-    process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:5100/api/v1',
-  BACKEND_URL: process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5100',
+  BACKEND_URL: backendUrl,
+  API_BASE_URL: `${backendUrl}/api/v1`,
   EMAIL_VERIFICATION_EXPIRY_TIME: Number(
     process.env.NEXT_PUBLIC_EMAIL_VERIFICATION_EXPIRY_TIME || 15
   ),
-  // Legacy aliases kept so existing imports keep working
-  VITE_BASE_URL:
-    process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:5100/api/v1',
-  VITE_BACkEND_URL:
-    process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5100',
 };
 
 export const constants = {
