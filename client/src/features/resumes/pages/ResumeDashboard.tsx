@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from '@/lib/navigation';
 import dayjs from 'dayjs';
 import {
+  FiBriefcase,
   FiCheck,
   FiCopy,
   FiDownload,
@@ -338,6 +339,15 @@ export default function ResumeDashboard() {
                     >
                       <FiDownload className="w-3.5 h-3.5" />
                       {downloadingId === resume.id ? '...' : 'PDF'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/jobs?resumeId=${resume.id}`)}
+                      title="Find matching jobs for this resume"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
+                    >
+                      <FiBriefcase className="w-3.5 h-3.5" />
+                      Match Jobs
                     </button>
                   </div>
 

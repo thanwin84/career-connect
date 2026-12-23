@@ -4,6 +4,7 @@ import {
   JobStatus,
   GetMyJobApplicationResponse,
   GetJobApiResponse,
+  JobFitExplanationResponse,
   JobListResponse,
   UserJobSearchParams,
   GetUserJobsApiResponse,
@@ -40,3 +41,18 @@ export const getCurrentUserJobsRequest = (
   params: UserJobSearchParams
 ): Promise<GetUserJobsApiResponse> =>
   customFetch.get('/jobs', { params: params });
+
+export const getResumeMatchedJobsRequest = async (
+  resumeId: string,
+  searchParams: string
+): Promise<JobListResponse> =>
+  customFetch.get(`/jobs/match-resume/${resumeId}${searchParams}`);
+
+export const getJobFitExplanationRequest = async ({
+  jobId,
+  resumeId,
+}: {
+  jobId: string;
+  resumeId: string;
+}): Promise<JobFitExplanationResponse> =>
+  customFetch.post(`/jobs/${jobId}/fit-explanation`, { resumeId });

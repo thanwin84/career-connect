@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { appConfig } from '../config/appConfig';
 import { redisClient } from '../config/redis';
+import { ResumeContent } from '../schemas/resumeSchema';
 import { logger } from './logger';
 
 export const EMBEDDING_DIMENSIONS = 768;
@@ -66,6 +67,106 @@ export const buildJobEmbeddingText = (job: EmbeddableJobInput): string => {
   return parts.join('\n').trim();
 };
 
+export const buildResumeEmbeddingText = (content: ResumeContent): string => {
+  const parts: string[] = [];
+
+  if (content.personalInfo.headline?.trim()) {
+    parts.push(`Target Role / Headline: ${content.personalInfo.headline.trim()}`);
+  }
+  if (content.summary.text?.trim()) {
+    parts.push(`Summary: ${content.summary.text.trim()}`);
+  }
+
+  const techSkills = content.skills.technical
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (techSkills.length > 0) {
+    parts.push(`Technical Skills: ${techSkills.join(', ')}`);
+  }
+
+  const softSkills = content.skills.soft.map((s) => s.trim()).filter(Boolean);
+  if (softSkills.length > 0) {
+    parts.push(`Soft Skills: ${softSkills.join(', ')}`);
+  }
+
+  if (content.experience.length > 0) {
+    const expLines = content.experience
+      .map((exp) => {
+        const header = [exp.position, exp.company].filter(Boolean).join(' at ');
+        const resp = exp.responsibilities?.trim();
+        return [header, resp].filter(Boolean).join(' — ');
+      })
+      .filter(Boolean);
+    if (expLines.length > 0) {
+      parts.push(`Experience:\n${expLines.join('\n')}`);
+    }
+  }
+
+  if (content.projects.length > 0) {
+    const projLines = content.projects
+      .map((proj) => {
+        const tech =
+          proj.technologies.length > 0
+            ? ` (${proj.technologies.join(', ')})`
+            : '';
+        return `${proj.name}${tech}: ${proj.description || ''}`.trim();
+      })
+      .filter(Boolean);
+    if (projLines.length > 0) {
+      parts.push(`Projects:\n${projLines.join('\n')}`);
+    }
+  }
+
+  if (content.education.length > 0) {
+    const eduLines = content.education
+      .map((edu) =>
+        [edu.degree, edu.department, edu.institution].filter(Boolean).join(', ')
+      )
+      .filter(Boolean);
+    if (eduLines.length > 0) {
+      parts.push(`Education: ${eduLines.join(' | ')}`);
+    }
+  }
+
+  if (content.certifications.length > 0) {
+    const certLines = content.certifications
+      .map((c) => [c.name, c.issuer].filter(Boolean).join(' - '))
+      .filter(Boolean);
+    if (certLines.length > 0) {
+      parts.push(`Certifications: ${certLines.join(', ')}`);
+    }
+  }
+
+  return parts.join('\n').slice(0, 7500).trim();
+};
+
+export const extractResumeKeywords = (content: ResumeContent): string[] => {
+  const candidates: string[] = [
+    ...content.skills.technical,
+    ...content.projects.flatMap((p) => p.technologies),
+    ...content.experience.map((e) => e.position),
+    content.personalInfo.headline || '',
+  ];
+
+  const seen = new Set<string>();
+  const keywords: string[] = [];
+
+  for (const raw of candidates) {
+    const cleaned = raw
+      .replace(/\(.*?\)/g, '')
+      .trim()
+      .toLowerCase();
+    if (cleaned.length < 2 || cleaned.length > 40 || seen.has(cleaned)) {
+      continue;
+    }
+    seen.add(cleaned);
+    keywords.push(cleaned);
+    if (keywords.length >= 20) break;
+  }
+
+  return keywords;
+};
+
 export const normalizeVector = (values: number[]): number[] => {
   let sumSq = 0;
   for (const v of values) {
@@ -107,7 +208,8 @@ const getQueryCacheKey = (model: string, text: string): string => {
 
 export const generateEmbedding = async (
   text: string,
-  taskType: EmbeddingTaskType = 'RETRIEVAL_DOCUMENT'
+  taskType: EmbeddingTaskType = 'RETRIEVAL_DOCUMENT',
+  customCacheKey?: string
 ): Promise<number[] | null> => {
   const apiKey = (process.env.GEMINI_API_KEY ?? appConfig.GEMINI_API_KEY ?? '').trim();
   const trimmed = text.trim();
@@ -122,7 +224,8 @@ export const generateEmbedding = async (
   ).trim();
 
   const cacheKey =
-    taskType === 'RETRIEVAL_QUERY' ? getQueryCacheKey(model, trimmed) : null;
+    customCacheKey ||
+    (taskType === 'RETRIEVAL_QUERY' ? getQueryCacheKey(model, trimmed) : null);
 
   if (cacheKey && redisClient.isReady) {
     try {

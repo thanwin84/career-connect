@@ -8,8 +8,10 @@ import {
   SearchBar,
   FindJobsContainer,
 } from '../components';
+import ResumeMatchBar from '../components/ResumeMatchBar';
 import { SlideOpen } from '@/components/ui';
 import { useLocation } from '@/lib/navigation';
+import { useUserStore } from '@/lib/store/userStore';
 import JobDetails from '../components/JobDetails';
 import {
   JobType,
@@ -19,7 +21,7 @@ import {
   JobListResponse,
   PublicJobsSearchParams,
 } from '@/lib/types';
-import { getJobsRequest } from '@/lib/api';
+import { getJobsRequest, getResumeMatchedJobsRequest } from '@/lib/api';
 
 export type FormState = {
   jobType: JobType[];
@@ -32,10 +34,13 @@ export type FormState = {
 type ContextT = {
   data: JobListResponse;
   isFetching: boolean;
+  activeResumeId: string;
+  autoExplainFit: boolean;
   paramsObject: Partial<PublicJobsSearchParams>;
   resetFormState: () => void;
   updateFormState: (updates: Partial<FormState>) => void;
   toggleOpenDetails: () => void;
+  openJobDetails: (job: Job, options?: { autoExplain?: boolean }) => void;
   formState: FormState;
   currentJobDetails: Job | undefined;
   handleCurrentJobDetails: (job: Job) => void;
@@ -65,18 +70,33 @@ type Props = {
 
 export default function FindJobs({ initialData, initialSearch }: Props) {
   const { search } = useLocation();
+  const isLoggedIn = useUserStore((s) => s.isLoggedIn);
   const [openDetails, setOpenDetails] = useState(false);
+  const [autoExplainFit, setAutoExplainFit] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentJobDetails, setCurrentJobDetails] = useState<Job>();
 
-  const paramsObject = useMemo<FormState>(() => {
+  const { paramsObject, activeResumeId, resumeFilterQuery } = useMemo(() => {
     const params = new URLSearchParams(search);
+    const resumeId = params.get('resumeId') || '';
+
+    // Forward structured filters (excluding resumeId/search/mode) to /jobs/match-resume/:resumeId
+    const filterParams = new URLSearchParams(search);
+    filterParams.delete('resumeId');
+    filterParams.delete('search');
+    filterParams.delete('mode');
+    const qs = filterParams.toString();
+
     return {
-      jobType: params.getAll('jobType[]') as JobType[],
-      experianceLevel: params.getAll('experianceLevel[]') as ExperianceLevel[],
-      location: params.get('location') || '',
-      search: params.get('search') || '',
-      sort: (params.get('sort') as JobSortBy) || 'newest',
+      activeResumeId: resumeId,
+      resumeFilterQuery: qs ? `?${qs}` : '',
+      paramsObject: {
+        jobType: params.getAll('jobType[]') as JobType[],
+        experianceLevel: params.getAll('experianceLevel[]') as ExperianceLevel[],
+        location: params.get('location') || '',
+        search: params.get('search') || '',
+        sort: (params.get('sort') as JobSortBy) || 'newest',
+      } satisfies FormState,
     };
   }, [search]);
 
@@ -86,20 +106,29 @@ export default function FindJobs({ initialData, initialSearch }: Props) {
     setFormState(paramsObject);
   }, [paramsObject]);
 
+  const isResumeMatchMode = Boolean(activeResumeId && isLoggedIn);
   const isInitialQuery =
-    initialData !== undefined && (initialSearch ?? '') === search;
+    !isResumeMatchMode &&
+    initialData !== undefined &&
+    (initialSearch ?? '') === search;
 
   const {
     data: fetchedData,
     isLoading,
     isFetching,
   } = useQuery({
-    queryKey: ['public-jobs', search],
-    queryFn: () => getJobsRequest(search),
+    queryKey: isResumeMatchMode
+      ? ['resume-matched-jobs', activeResumeId, resumeFilterQuery]
+      : ['public-jobs', search],
+    queryFn: () =>
+      isResumeMatchMode
+        ? getResumeMatchedJobsRequest(activeResumeId, resumeFilterQuery)
+        : getJobsRequest(search),
     initialData: isInitialQuery ? initialData : undefined,
   });
 
-  const data = fetchedData ?? initialData ?? emptyJobsList;
+  const data =
+    fetchedData ?? (!isResumeMatchMode ? initialData : undefined) ?? emptyJobsList;
 
   const activeFilterCount =
     formState.jobType.length +
@@ -108,6 +137,12 @@ export default function FindJobs({ initialData, initialSearch }: Props) {
 
   function handleCurrentJobDetails(job: Job) {
     setCurrentJobDetails(job);
+  }
+
+  function openJobDetails(job: Job, options?: { autoExplain?: boolean }) {
+    setCurrentJobDetails(job);
+    setAutoExplainFit(Boolean(options?.autoExplain));
+    setOpenDetails(true);
   }
 
   function resetFormState() {
@@ -125,7 +160,10 @@ export default function FindJobs({ initialData, initialSearch }: Props) {
   }
 
   function toggleOpenDetails() {
-    setOpenDetails((prev) => !prev);
+    setOpenDetails((prev) => {
+      if (prev) setAutoExplainFit(false);
+      return !prev;
+    });
   }
 
   return (
@@ -133,6 +171,9 @@ export default function FindJobs({ initialData, initialSearch }: Props) {
       <findJobsContext.Provider
         value={{
           toggleOpenDetails,
+          openJobDetails,
+          activeResumeId: isResumeMatchMode ? activeResumeId : '',
+          autoExplainFit,
           paramsObject,
           data,
           isFetching: isLoading || isFetching,
@@ -150,16 +191,22 @@ export default function FindJobs({ initialData, initialSearch }: Props) {
               Find Your Next Role
             </h1>
             <p className="text-sm text-muted mt-1">
-              Discover verified opportunities using AI semantic search or
-              classic keyword filters.
+              Discover verified opportunities using AI semantic search, your
+              saved resume, or classic keyword filters.
             </p>
           </div>
 
           {/* Search Bar */}
           <SearchBar
-            className="mb-6"
+            className="mb-4"
             defaultSearch={formState.search}
             defaultLocation={formState.location}
+          />
+
+          {/* Match with My Resume Bar */}
+          <ResumeMatchBar
+            activeResumeId={activeResumeId}
+            activeResumeTitle={data.data.resume?.title}
           />
 
           {/* Mobile Filter Toggle */}
@@ -194,7 +241,7 @@ export default function FindJobs({ initialData, initialSearch }: Props) {
             </aside>
 
             <div className="lg:col-span-9 min-w-0">
-              {isLoading && !fetchedData && !initialData ? (
+              {isLoading && !fetchedData && (!initialData || isResumeMatchMode) ? (
                 <div className="space-y-4">
                   {[1, 2, 3, 4].map((idx) => (
                     <div

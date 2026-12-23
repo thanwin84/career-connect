@@ -7,8 +7,9 @@ import {
   FiDollarSign,
   FiMapPin,
   FiUsers,
+  FiZap,
 } from 'react-icons/fi';
-import { Job } from '@/lib/types';
+import { Job, MatchLabel } from '@/lib/types';
 import { formatDate } from '@/utils';
 import { useFindJobsContext } from '../pages/FindJobs';
 
@@ -38,8 +39,18 @@ const formatSalary = (min?: number, max?: number) => {
   return `Up to $${fmt(max || 0)}`;
 };
 
+const getMatchBadgeStyles = (label?: MatchLabel): string => {
+  if (label === 'Strong Match') {
+    return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25';
+  }
+  if (label === 'Good Match') {
+    return 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/25';
+  }
+  return 'bg-surface-subtle text-muted border-border';
+};
+
 export default function JobCard({ className = '', job }: Props) {
-  const { handleCurrentJobDetails, currentJobDetails, toggleOpenDetails } =
+  const { currentJobDetails, openJobDetails, activeResumeId } =
     useFindJobsContext();
 
   const isSelected = job._id === currentJobDetails?._id;
@@ -48,15 +59,10 @@ export default function JobCard({ className = '', job }: Props) {
   const snippet = job.description ? stripHtml(job.description) : '';
   const companyInitial = (job.company?.name || 'C').slice(0, 1).toUpperCase();
 
-  function handleOpen() {
-    handleCurrentJobDetails(job);
-    toggleOpenDetails();
-  }
-
   return (
     <article
       role="listitem"
-      onClick={handleOpen}
+      onClick={() => openJobDetails(job)}
       aria-labelledby={`job-title-${job._id}`}
       className={`group rounded-2xl border bg-surface p-5 transition-all cursor-pointer ${
         isSelected
@@ -84,8 +90,13 @@ export default function JobCard({ className = '', job }: Props) {
         </div>
 
         {typeof job.matchScore === 'number' && (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-            {job.matchScore}% match
+          <span
+            title="Estimated relevance based on semantic similarity and skill overlap (not a hiring probability)."
+            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${getMatchBadgeStyles(job.matchLabel)}`}
+          >
+            {job.matchLabel
+              ? `${job.matchScore}% — ${job.matchLabel}`
+              : `${job.matchScore}% relevance`}
           </span>
         )}
       </div>
@@ -131,23 +142,38 @@ export default function JobCard({ className = '', job }: Props) {
       </div>
 
       {/* Footer */}
-      <div className="mt-4 pt-3.5 border-t border-border/80 flex items-center justify-between gap-2">
+      <div className="mt-4 pt-3.5 border-t border-border/80 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs text-muted">
           <FiClock className="w-3.5 h-3.5" />
           Posted {date}
         </span>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleOpen();
-          }}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink group-hover:translate-x-0.5 transition-transform"
-        >
-          View Details
-          <FiArrowRight className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-3">
+          {activeResumeId && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openJobDetails(job, { autoExplain: true });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
+            >
+              <FiZap className="w-3.5 h-3.5" />
+              Explain Match
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              openJobDetails(job);
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink group-hover:translate-x-0.5 transition-transform"
+          >
+            View Details
+            <FiArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </article>
   );

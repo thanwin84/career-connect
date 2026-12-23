@@ -83,10 +83,12 @@ export default function FindJobsContainer({ className }: Props) {
           <p className="text-sm font-semibold text-ink">
             {totalItems} {totalItems === 1 ? 'job' : 'jobs'} found
           </p>
-          {searchMode === 'semantic' && (
+          {(searchMode === 'semantic' || searchMode === 'resume-match') && (
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
               <FiZap className="w-3 h-3" />
-              Ranked by AI Semantic Match
+              {searchMode === 'resume-match'
+                ? 'Recommended for Your Resume'
+                : 'Ranked by AI Semantic Match'}
             </span>
           )}
           {isFetching && (

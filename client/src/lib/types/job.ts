@@ -16,6 +16,8 @@ export type PublicCompany = {
   description?: string;
   location: Location;
 } & TimeStamps;
+export type MatchLabel = 'Strong Match' | 'Good Match' | 'Partial Match';
+
 export type Job = {
   isApplied?: boolean;
   _id: string;
@@ -43,6 +45,7 @@ export type Job = {
   numberOfApplicants: number;
   company: PublicCompany;
   matchScore?: number;
+  matchLabel?: MatchLabel;
 } & TimeStamps;
 
 export type Jobs = Job[];
@@ -86,5 +89,32 @@ export type UpdateJobApplicationStatusData = {
 export type JobListResponse = BaseApiReponse<{
   jobs: Job[];
   pagination: Pagination;
-  searchMode?: 'semantic' | 'keyword';
+  searchMode?: 'semantic' | 'keyword' | 'resume-match';
+  resume?: {
+    id: string;
+    title: string;
+    updatedAt: string;
+  };
+}>;
+
+export type JobFitExplanation = {
+  summary: string;
+  matchedSkills: string[];
+  missingSkills: string[];
+  improvementTip: string;
+  source: 'ai' | 'heuristic';
+  cached: boolean;
+};
+
+export type JobFitExplanationResponse = BaseApiReponse<{
+  explanation: JobFitExplanation;
+  job: {
+    id: string;
+    position: string;
+    companyName: string;
+  };
+  resume: {
+    id: string;
+    title: string;
+  };
 }>;

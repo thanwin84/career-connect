@@ -3,14 +3,22 @@ import { prisma } from '../db/prisma';
 import { ExperianceLevel, JobType } from '../types';
 import {
   buildJobEmbeddingText,
+  buildResumeEmbeddingText,
   EmbeddableJobInput,
+  extractResumeKeywords,
   generateEmbedding,
   toPgVectorLiteral,
 } from '../utils/embeddings';
+import { ResumeContent } from '../schemas/resumeSchema';
 import { toPrismaJobType } from '../utils/format';
 import { logger } from '../utils/logger';
+import {
+  computeProvisionalRelevanceScore,
+  RelevanceScoreResult,
+} from '../utils/relevanceScore';
 
 export const SEMANTIC_MIN_SIMILARITY = 0.52;
+export const RESUME_MATCH_MIN_SIMILARITY = 0.45;
 
 const STOP_WORDS = new Set([
   'a',
@@ -81,8 +89,7 @@ export const indexJobEmbedding = async (
   }
 };
 
-export type SemanticJobSearchParams = {
-  search: string;
+export type VectorSearchFilters = {
   page: number;
   limit: number;
   jobType?: JobType | JobType[];
@@ -92,20 +99,33 @@ export type SemanticJobSearchParams = {
   experianceLevel?: ExperianceLevel | ExperianceLevel[];
 };
 
+export type SemanticJobSearchParams = VectorSearchFilters & {
+  search: string;
+};
+
+export type ResumeJobSearchParams = VectorSearchFilters & {
+  resumeId: string;
+  resumeUpdatedAt: Date | string;
+  resumeContent: ResumeContent;
+};
+
 export type SemanticJobSearchResult = {
   ids: string[];
-  scoreById: Map<string, number>;
+  matchById: Map<string, RelevanceScoreResult>;
   totalItems: number;
 } | null;
 
 type SemanticRow = {
   id: string;
-  hybridScore: number;
+  vectorScore: number;
+  keywordScore: number;
   totalCount: number;
 };
 
-export const searchJobsSemantic = async ({
-  search,
+const executeVectorJobSearch = async ({
+  embedding,
+  tokens,
+  minSimilarity,
   page,
   limit,
   jobType,
@@ -113,17 +133,15 @@ export const searchJobsSemantic = async ({
   maxSalary,
   location,
   experianceLevel,
-}: SemanticJobSearchParams): Promise<SemanticJobSearchResult> => {
-  const queryEmbedding = await generateEmbedding(search, 'RETRIEVAL_QUERY');
-  if (!queryEmbedding) {
-    return null;
-  }
-
-  const vectorLiteral = toPgVectorLiteral(queryEmbedding);
+}: VectorSearchFilters & {
+  embedding: number[];
+  tokens: string[];
+  minSimilarity: number;
+}): Promise<SemanticJobSearchResult> => {
+  const vectorLiteral = toPgVectorLiteral(embedding);
   const safePage = Number.isFinite(page) && page > 0 ? page : 1;
   const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
   const offset = (safePage - 1) * safeLimit;
-  const tokens = extractQueryTokens(search);
 
   const keywordBoostExpr =
     tokens.length > 0
@@ -193,8 +211,8 @@ export const searchJobsSemantic = async ({
       SELECT
         j."id" AS "id",
         j."createdAt" AS "createdAt",
-        GREATEST(0, 1 - (j."embedding" <=> ${vectorLiteral}::vector)) AS "vectorScore",
-        ${keywordBoostExpr} AS "keywordBoost"
+        GREATEST(0.0, 1.0 - (j."embedding" <=> ${vectorLiteral}::vector)) AS "vectorScore",
+        ${keywordBoostExpr} AS "keywordScore"
       FROM "Job" j
       INNER JOIN "Company" c ON c."id" = j."companyId"
       LEFT JOIN "Location" l ON l."id" = j."jobLocationId"
@@ -204,20 +222,19 @@ export const searchJobsSemantic = async ({
       SELECT
         "id",
         "createdAt",
-        ("vectorScore" + (0.20 * "keywordBoost")) AS "rankScore",
-        LEAST(
-          1.0,
-          GREATEST(0.0, ("vectorScore" - 0.25) / 0.60) + (0.20 * "keywordBoost")
-        ) AS "hybridScore"
+        "vectorScore",
+        "keywordScore",
+        ((0.80 * "vectorScore") + (0.20 * "keywordScore")) AS "rankingScore"
       FROM scored
-      WHERE "vectorScore" >= ${SEMANTIC_MIN_SIMILARITY} OR "keywordBoost" >= 0.4
+      WHERE "vectorScore" >= ${minSimilarity} OR "keywordScore" >= 0.4
     )
     SELECT
       "id",
-      "hybridScore",
+      "vectorScore",
+      "keywordScore",
       COUNT(*) OVER()::int AS "totalCount"
     FROM filtered
-    ORDER BY "rankScore" DESC, "createdAt" DESC
+    ORDER BY "rankingScore" DESC, "createdAt" DESC
     LIMIT ${safeLimit}
     OFFSET ${offset}
   `;
@@ -233,21 +250,73 @@ export const searchJobsSemantic = async ({
     }
     return {
       ids: [],
-      scoreById: new Map(),
+      matchById: new Map(),
       totalItems: 0,
     };
   }
 
-  const scoreById = new Map<string, number>();
+  const matchById = new Map<string, RelevanceScoreResult>();
   const ids: string[] = [];
   for (const row of rows) {
     ids.push(row.id);
-    scoreById.set(row.id, Math.round(Number(row.hybridScore) * 100));
+    matchById.set(
+      row.id,
+      computeProvisionalRelevanceScore(
+        Number(row.vectorScore),
+        Number(row.keywordScore)
+      )
+    );
   }
 
   return {
     ids,
-    scoreById,
+    matchById,
     totalItems: Number(rows[0].totalCount),
   };
+};
+
+export const searchJobsSemantic = async ({
+  search,
+  ...filters
+}: SemanticJobSearchParams): Promise<SemanticJobSearchResult> => {
+  const queryEmbedding = await generateEmbedding(search, 'RETRIEVAL_QUERY');
+  if (!queryEmbedding) {
+    return null;
+  }
+
+  return executeVectorJobSearch({
+    ...filters,
+    embedding: queryEmbedding,
+    tokens: extractQueryTokens(search),
+    minSimilarity: SEMANTIC_MIN_SIMILARITY,
+  });
+};
+
+export const searchJobsForResume = async ({
+  resumeId,
+  resumeUpdatedAt,
+  resumeContent,
+  ...filters
+}: ResumeJobSearchParams): Promise<SemanticJobSearchResult> => {
+  const resumeText = buildResumeEmbeddingText(resumeContent);
+  if (!resumeText) {
+    return null;
+  }
+
+  const cacheKey = `emb:resume:${resumeId}:${new Date(resumeUpdatedAt).toISOString()}`;
+  const resumeEmbedding = await generateEmbedding(
+    resumeText,
+    'RETRIEVAL_QUERY',
+    cacheKey
+  );
+  if (!resumeEmbedding) {
+    return null;
+  }
+
+  return executeVectorJobSearch({
+    ...filters,
+    embedding: resumeEmbedding,
+    tokens: extractResumeKeywords(resumeContent),
+    minSimilarity: RESUME_MATCH_MIN_SIMILARITY,
+  });
 };

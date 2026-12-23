@@ -14,9 +14,15 @@ import { jobSchema } from '../schemas/jobSchema';
 import { validId } from '../utils';
 import { formatJobResponse, toPrismaJobType } from '../utils/format';
 import { sanitizeJobDescription } from '../utils/sanitize';
-import { isSemanticSearchConfigured } from '../utils/embeddings';
+import {
+  extractResumeKeywords,
+  isSemanticSearchConfigured,
+} from '../utils/embeddings';
+import { resumeContentSchema } from '../schemas/resumeSchema';
+import { generateJobFitExplanation } from '../utils/fitExplainer';
 import {
   indexJobEmbedding,
+  searchJobsForResume,
   searchJobsSemantic,
 } from './jobEmbedding.service';
 
@@ -191,10 +197,14 @@ export const GetJobsService = async ({
       const orderedJobs = semanticResult.ids
         .map((id) => byId.get(id))
         .filter((row): row is NonNullable<typeof row> => Boolean(row))
-        .map((row) => ({
-          ...formatJobResponse(row),
-          matchScore: semanticResult.scoreById.get(row.id),
-        }));
+        .map((row) => {
+          const relevance = semanticResult.matchById.get(row.id);
+          return {
+            ...formatJobResponse(row),
+            matchScore: relevance?.matchScore,
+            matchLabel: relevance?.matchLabel,
+          };
+        });
 
       const pagination: Pagination = {
         totalPages: Math.ceil(semanticResult.totalItems / safeLimit),
@@ -423,7 +433,183 @@ export const deleteJobService = async (jobId: string) => {
   if (redisClient.isReady) {
     await redisClient.del(`jobs:${jobId}`);
   }
-  await indexJobEmbedding(job);
-
   return formatJobResponse(job);
+};
+
+type MatchJobsByResumeInput = {
+  userId: string;
+  resumeId: string;
+  page: number;
+  limit: number;
+  jobType?: JobType | JobType[];
+  minSalary?: number;
+  maxSalary?: number;
+  location?: string;
+  experianceLevel?: ExperianceLevel | ExperianceLevel[];
+};
+
+export const matchJobsByResumeService = async ({
+  userId,
+  resumeId,
+  page,
+  limit,
+  jobType,
+  minSalary,
+  maxSalary,
+  location,
+  experianceLevel,
+}: MatchJobsByResumeInput) => {
+  validId('userId').parse(userId);
+  validId('resumeId').parse(resumeId);
+
+  const resume = await prisma.resume.findFirst({
+    where: { id: resumeId, userId },
+  });
+
+  if (!resume) {
+    throw new NotFoundError(`Resume with id ${resumeId} not found`);
+  }
+
+  const parsedContent = resumeContentSchema.parse(resume.content);
+  const safePage = Number.isFinite(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 10;
+
+  const vectorResult = await searchJobsForResume({
+    resumeId: resume.id,
+    resumeUpdatedAt: resume.updatedAt,
+    resumeContent: parsedContent,
+    page: safePage,
+    limit: safeLimit,
+    jobType,
+    minSalary,
+    maxSalary,
+    location,
+    experianceLevel,
+  });
+
+  if (vectorResult !== null) {
+    const hydrated =
+      vectorResult.ids.length > 0
+        ? await prisma.job.findMany({
+            where: { id: { in: vectorResult.ids } },
+            include: jobInclude,
+          })
+        : [];
+
+    const byId = new Map(hydrated.map((row) => [row.id, row]));
+    const orderedJobs = vectorResult.ids
+      .map((id) => byId.get(id))
+      .filter((row): row is NonNullable<typeof row> => Boolean(row))
+      .map((row) => {
+        const relevance = vectorResult.matchById.get(row.id);
+        return {
+          ...formatJobResponse(row),
+          matchScore: relevance?.matchScore,
+          matchLabel: relevance?.matchLabel,
+        };
+      });
+
+    const pagination: Pagination = {
+      totalPages: Math.ceil(vectorResult.totalItems / safeLimit),
+      currentPage: safePage,
+      totalItems: vectorResult.totalItems,
+    };
+
+    return {
+      jobs: orderedJobs,
+      pagination,
+      resume: {
+        id: resume.id,
+        title: resume.title,
+        updatedAt: resume.updatedAt,
+      },
+      searchMode: 'resume-match' as const,
+    };
+  }
+
+  const fallbackKeywords = extractResumeKeywords(parsedContent).slice(0, 5);
+  const fallbackSearch = fallbackKeywords[0] || undefined;
+
+  const fallbackResult = await GetJobsService({
+    page: safePage,
+    limit: safeLimit,
+    jobType,
+    minSalary,
+    maxSalary,
+    location,
+    experianceLevel,
+    search: fallbackSearch,
+    mode: 'keyword',
+  });
+
+  return {
+    ...fallbackResult,
+    resume: {
+      id: resume.id,
+      title: resume.title,
+      updatedAt: resume.updatedAt,
+    },
+  };
+};
+
+export const getJobFitExplanationService = async ({
+  userId,
+  jobId,
+  resumeId,
+}: {
+  userId: string;
+  jobId: string;
+  resumeId: string;
+}) => {
+  validId('userId').parse(userId);
+  validId('jobId').parse(jobId);
+  validId('resumeId').parse(resumeId);
+
+  const [resume, job] = await Promise.all([
+    prisma.resume.findFirst({ where: { id: resumeId, userId } }),
+    prisma.job.findUnique({
+      where: { id: jobId },
+      include: {
+        company: { select: { name: true } },
+        jobLocation: { select: { city: true, country: true } },
+      },
+    }),
+  ]);
+
+  if (!resume) {
+    throw new NotFoundError(`Resume with id ${resumeId} not found`);
+  }
+  if (!job) {
+    throw new NotFoundError(`Job with id ${jobId} is not found`);
+  }
+
+  const parsedContent = resumeContentSchema.parse(resume.content);
+  const explanation = await generateJobFitExplanation({
+    resumeId: resume.id,
+    resumeUpdatedAt: resume.updatedAt,
+    resumeContent: parsedContent,
+    job: {
+      id: job.id,
+      updatedAt: job.updatedAt,
+      position: job.position,
+      description: job.description,
+      jobType: job.jobType,
+      experianceLevel: job.experianceLevel,
+      company: job.company,
+      jobLocation: job.jobLocation,
+    },
+  });
+
+  return {
+    explanation,
+    job: {
+      id: job.id,
+      position: job.position,
+      companyName: job.company.name,
+    },
+    resume: {
+      id: resume.id,
+      title: resume.title,
+    },
+  };
 };

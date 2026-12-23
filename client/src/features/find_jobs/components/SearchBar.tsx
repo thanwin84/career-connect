@@ -59,6 +59,7 @@ export default function SearchBar({
     params.delete('page');
     params.delete('mode');
     if (query) {
+      params.delete('resumeId');
       params.set('search', query);
       params.set('mode', mode);
     }

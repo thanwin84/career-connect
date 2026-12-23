@@ -7,8 +7,10 @@ import {
   createJobService,
   deleteJobService,
   getAllJobsCreatedByUserService,
+  getJobFitExplanationService,
   GetJobsService,
   getSingleJobService,
+  matchJobsByResumeService,
   updateJobService,
 } from '../service/job.service';
 import { ApiResponse } from '../utils/ApiResponse';
@@ -113,6 +115,66 @@ const deleteJob = asyncHandler(async (req: Request, res: Response) => {
   res.status(statusCodes.OK).json({ msg: 'job deleted' });
 });
 
+const matchJobsByResume = asyncHandler(async (req: Request, res: Response) => {
+  const { resumeId } = req.params;
+  const {
+    page = 1,
+    limit = 10,
+    jobType,
+    location,
+    minSalary,
+    maxSalary,
+    experianceLevel,
+  } = req.query;
+
+  const response = await matchJobsByResumeService({
+    userId: req.user.userId,
+    resumeId,
+    page: Number(page),
+    limit: Number(limit),
+    jobType: jobType as JobType | JobType[],
+    location: location as string,
+    minSalary: Number(minSalary),
+    maxSalary: Number(maxSalary),
+    experianceLevel: experianceLevel as ExperianceLevel | ExperianceLevel[],
+  });
+
+  res
+    .status(statusCodes.OK)
+    .json(
+      new ApiResponse(
+        statusCodes.OK,
+        response,
+        'Resume-matched jobs fetched successfully'
+      )
+    );
+});
+
+const explainJobFit = asyncHandler(async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { resumeId } = req.body as { resumeId?: string };
+
+  if (!resumeId) {
+    throw new BadRequestError('resumeId is required');
+  }
+
+  const response = await getJobFitExplanationService({
+    userId: req.user.userId,
+    jobId: id,
+    resumeId,
+  });
+
+  res
+    .status(statusCodes.OK)
+    .json(
+      new ApiResponse(
+        statusCodes.OK,
+        response,
+        'Job fit explanation generated successfully'
+      )
+    );
+});
+
 export {
   getAllJobsCreatedByUser,
   createJob,
@@ -120,4 +182,6 @@ export {
   updateJob,
   deleteJob,
   getJobs,
+  matchJobsByResume,
+  explainJobFit,
 };

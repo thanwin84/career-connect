@@ -637,5 +637,138 @@ describe('Jobs API (integration)', () => {
         spy.mockRestore();
       }
     });
+
+    it('recommends jobs for a saved resume, enforces ownership, and omits internal rankingScore', async () => {
+      const { user: recruiter, cookies: recruiterCookies } =
+        await registerAndLogin({
+          email: 'rec-match@test.com',
+          role: 'admin',
+        });
+      const companyId = await createTestCompany(
+        recruiter._id,
+        'Match Engine Co'
+      );
+
+      const fullStackRes = await request(app)
+        .post('/api/v1/jobs')
+        .set('Cookie', recruiterCookies)
+        .send(
+          sampleJobBody(companyId, {
+            position: 'Full Stack TypeScript Engineer',
+            description:
+              '<p>Build React, Next.js, Node.js, and PostgreSQL web applications with Docker.</p>',
+            jobType: 'remote',
+          })
+        );
+      const designRes = await request(app)
+        .post('/api/v1/jobs')
+        .set('Cookie', recruiterCookies)
+        .send(
+          sampleJobBody(companyId, {
+            position: 'Print Editorial Illustrator',
+            description: '<p>Create book covers and print layouts.</p>',
+            jobType: 'full-time',
+          })
+        );
+
+      const fullStackId = fullStackRes.body.job._id;
+      const designId = designRes.body.job._id;
+
+      await upsertJobEmbedding(fullStackId, makeBasisVector(2));
+      await upsertJobEmbedding(designId, makeBasisVector(7));
+
+      const { cookies: candidateCookies } = await registerAndLogin({
+        email: 'candidate-match@test.com',
+        role: 'user',
+      });
+      const { cookies: otherCookies } = await registerAndLogin({
+        email: 'other-user@test.com',
+        role: 'user',
+      });
+
+      const createResumeRes = await request(app)
+        .post('/api/v1/resumes')
+        .set('Cookie', candidateCookies)
+        .send({ title: 'My Full Stack CV', templateId: 'modern_pro' });
+      const resumeId = createResumeRes.body.data.resume.id;
+
+      await request(app)
+        .patch(`/api/v1/resumes/${resumeId}`)
+        .set('Cookie', candidateCookies)
+        .send({
+          content: {
+            personalInfo: {
+              fullName: 'Candidate One',
+              headline: 'Full Stack Developer',
+            },
+            summary: {
+              heading: 'Summary',
+              text: 'Experienced with React, TypeScript, Node.js, and PostgreSQL.',
+            },
+            skills: {
+              technical: ['React', 'TypeScript', 'Node.js', 'PostgreSQL'],
+              soft: [],
+            },
+          },
+        });
+
+      // Unauthenticated blocked
+      const unauthRes = await request(app).get(
+        `/api/v1/jobs/match-resume/${resumeId}`
+      );
+      expect(unauthRes.status).toBe(401);
+
+      // Ownership isolation enforced
+      const intruderRes = await request(app)
+        .get(`/api/v1/jobs/match-resume/${resumeId}`)
+        .set('Cookie', otherCookies);
+      expect(intruderRes.status).toBe(404);
+
+      const embSpy = vi
+        .spyOn(embeddingsUtil, 'generateEmbedding')
+        .mockResolvedValue(makeBasisVector(2));
+
+      try {
+        const matchRes = await request(app)
+          .get(`/api/v1/jobs/match-resume/${resumeId}`)
+          .set('Cookie', candidateCookies)
+          .query({ jobType: 'remote' });
+
+        expect(matchRes.status).toBe(200);
+        expect(matchRes.body.data.searchMode).toBe('resume-match');
+        expect(matchRes.body.data.resume.id).toBe(resumeId);
+        expect(matchRes.body.data.jobs).toHaveLength(1);
+
+        const topJob = matchRes.body.data.jobs[0];
+        expect(topJob._id).toBe(fullStackId);
+        expect(topJob.matchScore).toBeGreaterThanOrEqual(75);
+        expect(topJob.matchScore).toBeLessThanOrEqual(99);
+        expect(topJob.matchLabel).toBe('Strong Match');
+        expect(topJob.rankingScore).toBeUndefined();
+
+        // Explain Match endpoint (heuristic fallback when GEMINI_API_KEY is absent in test env)
+        const prevKey = process.env.GEMINI_API_KEY;
+        delete process.env.GEMINI_API_KEY;
+        try {
+          const fitRes = await request(app)
+            .post(`/api/v1/jobs/${fullStackId}/fit-explanation`)
+            .set('Cookie', candidateCookies)
+            .send({ resumeId });
+
+          expect(fitRes.status).toBe(200);
+          expect(fitRes.body.data.explanation.source).toBe('heuristic');
+          expect(fitRes.body.data.explanation.matchedSkills).toEqual(
+            expect.arrayContaining(['React', 'Node.js', 'PostgreSQL'])
+          );
+          expect(fitRes.body.data.explanation.missingSkills).toContain(
+            'Docker'
+          );
+        } finally {
+          if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+        }
+      } finally {
+        embSpy.mockRestore();
+      }
+    });
   });
 });
