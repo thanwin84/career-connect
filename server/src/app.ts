@@ -8,6 +8,7 @@ import errorHandler from './middleware/errorHandler';
 import { appConfig } from './config/appConfig';
 
 const app = express();
+app.set('trust proxy', 1);
 
 if (appConfig.NODE_ENV === 'development') {
   app.use(morgan('dev'));
